@@ -46,8 +46,16 @@ def score_to_risk_level(score: int) -> str:
 WEIGHT_RULES = 0.40
 WEIGHT_AI = 0.35
 WEIGHT_ML = 0.25
+
+# Evidence floor: high-confidence deterministic rule matches cannot drop below High risk
 EVIDENCE_FLOOR_RULE_THRESHOLD = 75
 EVIDENCE_FLOOR_SCORE = 75
+
+# Agreement floor: when both AI and ML layers are available and strongly agree on high risk,
+# the composite score is floored at High risk (71)
+AGREEMENT_FLOOR_AI_THRESHOLD = 80
+AGREEMENT_FLOOR_ML_THRESHOLD = 60
+AGREEMENT_FLOOR_SCORE = 71
 
 
 def compute_text_composite_score(
@@ -56,10 +64,11 @@ def compute_text_composite_score(
     llm_score: int | None,
 ) -> int:
     """
-    Weighted combination with evidence floor for text/OCR scans.
+    Weighted combination with evidence floor and AI/ML agreement floor for text/OCR scans.
     Weights: Rules 0.40, AI 0.35, ML 0.25.
     If a layer is unavailable/None, weights are renormalised across available layers.
     Evidence floor: if rule_score >= 75, composite score is at least 75 and at least rule_score.
+    Agreement floor: if both AI (>= 80) and ML (>= 60) are available, composite score is at least 71.
     """
     weights = {}
     scores = {}
@@ -85,6 +94,15 @@ def compute_text_composite_score(
     # Evidence floor: if rule_score >= 75, overall must not drop below rule_score or 75
     if rule_score is not None and rule_score >= EVIDENCE_FLOOR_RULE_THRESHOLD:
         raw_composite = max(raw_composite, float(rule_score), float(EVIDENCE_FLOOR_SCORE))
+
+    # Agreement floor: if AI >= 80 AND ML >= 60 (both available), overall is at least 71
+    if (
+        llm_score is not None
+        and ml_score is not None
+        and llm_score >= AGREEMENT_FLOOR_AI_THRESHOLD
+        and ml_score >= AGREEMENT_FLOOR_ML_THRESHOLD
+    ):
+        raw_composite = max(raw_composite, float(AGREEMENT_FLOOR_SCORE))
 
     return int(round(raw_composite))
 

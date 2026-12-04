@@ -4,6 +4,34 @@ Derives deterministic categories, classification criteria, radar indicator score
 and URL legitimacy verdicts from actual rule matches, model scores, and URL inspections.
 """
 
+from services.rule_engine import has_job_context
+
+SPECIFIC_CATEGORY_PRIORITY = {
+    "UPI / Payment Fraud": 12,
+    "Authority Impersonation (Digital Arrest)": 11,
+    "Loan-App Extortion": 10,
+    "Customer-Care / Remote-Access Scam": 9,
+    "Gift-Card / Impersonation Scam": 8,
+    "Lottery / Prize Scam": 7,
+    "Investment Scam": 6,
+    "Delivery / Parcel Fee Scam": 5,
+    "Utility Disconnection Scam": 4,
+    "Phishing / Account Verification": 3,
+    "Task / Part-Time Job Scam": 3,
+    "Fake Job Posting": 2,
+    "Potential Recruitment Scam": 1,
+    "Suspicious Job Offer": 0,
+}
+
+RECRUITMENT_FRAUD_RULES = {
+    "Unverified CV or resume solicitation on chat apps",
+    "Withheld interview address or venue",
+    "Anonymous recruiter or vague job portal",
+    "Rapid next-day interview pressure",
+    "Multiple clustered job roles in informal notice",
+}
+
+
 def classify_threat(
     text: str,
     url: str,
@@ -23,7 +51,6 @@ def classify_threat(
     """
     text = (text or "").strip()
     url = (url or "").strip()
-    text_lower = text.lower()
     matches = matches or []
     categories = categories or []
     url_result = url_result or {}
@@ -81,21 +108,40 @@ def classify_threat(
             )
 
     # 2. Derive Radar Indicator Scores (0-100) using honest detection signals
-    urgency_matches = [
-        m for m in matches
-        if m.get("rule") in ["Urgency or threat", "Rapid next-day interview pressure"]
-    ]
+    urgency_rules = {
+        "Urgency or threat",
+        "Rapid next-day interview pressure",
+        "Utility disconnection threat",
+        "Account-block phishing",
+        "Invoice / attachment phishing",
+    }
+    urgency_matches = [m for m in matches if m.get("rule") in urgency_rules]
     urgency_score = min(100, sum(m.get("severity", 0) for m in urgency_matches) * 2) if urgency_matches else 0
 
-    payment_matches = [
-        m for m in matches
-        if m.get("rule") in ["Unexpected payment request", "Upfront fee for a job"]
-    ]
+    payment_rules = {
+        "Unexpected payment request",
+        "Upfront fee for a job",
+        "UPI collect-request / refund trick",
+        "Delivery or parcel fee scam",
+        "Investment scam",
+        "Lottery or prize scam",
+        "Gift-card / boss-impersonation request",
+        "Loan-app extortion",
+    }
+    payment_matches = [m for m in matches if m.get("rule") in payment_rules]
     payment_score = min(100, sum(m.get("severity", 0) for m in payment_matches) * 2) if payment_matches else 0
 
+    impersonation_rules = {
+        "Impersonation indicators",
+        "Anonymous recruiter or vague job portal",
+        "Authority impersonation",
+        "Gift-card / boss-impersonation request",
+        "Remote-access / customer-care scam",
+        "Account-block phishing",
+    }
     impersonation_matches = [
         m for m in matches
-        if m.get("rule") in ["Impersonation indicators", "Anonymous recruiter or vague job portal"]
+        if m.get("rule") in impersonation_rules or str(m.get("rule", "")).startswith("Contact domain does not match")
     ]
     brand_imitated = any("imitates" in f for f in url_flags)
     impersonation_score = 0
@@ -146,112 +192,101 @@ def classify_threat(
 
     # Case B: Text or OCR scan
     else:
-        recruitment_fraud_rules = {
-            "Unverified CV or resume solicitation on chat apps",
-            "Withheld interview address or venue",
-            "Anonymous recruiter or vague job portal",
-            "Rapid next-day interview pressure",
-            "Multiple clustered job roles in informal notice",
-        }
-        recruitment_hits = matched_rules & recruitment_fraud_rules
+        job_ctx = has_job_context(text)
+        has_task_scam = "Task / part-time job scam" in matched_rules
+        has_upi_trick = "UPI collect-request / refund trick" in matched_rules
+        has_authority_imp = "Authority impersonation" in matched_rules
+        has_upfront_job_fee = "Upfront fee for a job" in matched_rules
 
-        # Check for Upfront Fee Job Scams
-        if "Upfront fee for a job" in matched_rules or (
-            "Unexpected payment request" in matched_rules and any(w in text_lower for w in ["job", "salary", "hiring", "interview", "wfh", "data entry"])
-        ):
-            scam_category = "Fake Job Posting"
+        category_points: dict[str, int] = {}
+        category_criteria: dict[str, list[str]] = {}
+
+        def _add_points(cat_name: str, pts: int, criterion: str):
+            category_points[cat_name] = category_points.get(cat_name, 0) + pts
+            category_criteria.setdefault(cat_name, []).append(criterion)
+
+        for m in matches:
+            rname = m.get("rule", "")
+            rcat = m.get("category", "")
+            pts = int(m.get("severity", 0))
+            ev = m.get("evidence", "")
+            crit = f"{rname}: matched '{ev}'"
+
+            if rname in ("Account-block phishing", "Invoice / attachment phishing", "Credential or KYC request"):
+                _add_points("Phishing / Account Verification", pts, crit)
+            elif rname == "PIN, OTP, or password harvesting":
+                if rcat == "upi_payment" or has_upi_trick:
+                    _add_points("UPI / Payment Fraud", pts, crit)
+                else:
+                    _add_points("Phishing / Account Verification", pts, crit)
+            elif rname == "UPI collect-request / refund trick":
+                _add_points("UPI / Payment Fraud", pts, crit)
+            elif rname == "Authority impersonation":
+                _add_points("Authority Impersonation (Digital Arrest)", pts, crit)
+            elif rname == "Impersonation indicators":
+                ev_low = ev.lower()
+                if has_authority_imp or any(k in ev_low for k in ("customs", "police", "digital arrest")):
+                    _add_points("Authority Impersonation (Digital Arrest)", pts, crit)
+                else:
+                    _add_points("Phishing / Account Verification", pts, crit)
+            elif rname == "Delivery or parcel fee scam":
+                _add_points("Delivery / Parcel Fee Scam", pts, crit)
+            elif rname == "Utility disconnection threat":
+                _add_points("Utility Disconnection Scam", pts, crit)
+            elif rname == "Investment scam":
+                _add_points("Investment Scam", pts, crit)
+            elif rname == "Task / part-time job scam":
+                _add_points("Task / Part-Time Job Scam", pts, crit)
+            elif rname in ("Lottery or prize scam", "Prize or reward bait"):
+                _add_points("Lottery / Prize Scam", pts, crit)
+            elif rname == "Remote-access / customer-care scam":
+                _add_points("Customer-Care / Remote-Access Scam", pts, crit)
+            elif rname == "Loan-app extortion":
+                _add_points("Loan-App Extortion", pts, crit)
+            elif rname == "Gift-card / boss-impersonation request":
+                _add_points("Gift-Card / Impersonation Scam", pts, crit)
+            elif job_ctx:
+                if rname == "Upfront fee for a job":
+                    _add_points("Fake Job Posting", pts, crit)
+                elif rname == "Unexpected payment request" and has_upfront_job_fee:
+                    _add_points("Fake Job Posting", pts, crit)
+                elif rname in RECRUITMENT_FRAUD_RULES or (
+                    rname.startswith("Contact domain does not match") and rcat == "job"
+                ):
+                    _add_points("Potential Recruitment Scam", pts, crit)
+                elif rname in ("Suspicious job offer", "Unrealistic earnings"):
+                    if has_task_scam:
+                        _add_points("Task / Part-Time Job Scam", pts, crit)
+                    else:
+                        _add_points("Suspicious Job Offer", pts, crit)
+
+        if category_points:
+            # Pick the specific category with the highest total points (tie-break by specificity)
+            scam_category = max(
+                category_points.keys(),
+                key=lambda c: (category_points[c], SPECIFIC_CATEGORY_PRIORITY.get(c, 0)),
+            )
+            criteria = list(category_criteria.get(scam_category, []))
+            # Include any supporting generic matches in criteria for transparency
             for m in matches:
-                if m.get("category") == "job" or m.get("rule") in ["Upfront fee for a job", "Unexpected payment request", "Unrealistic earnings"]:
-                    criteria.append(f"{m.get('rule')}: matched '{m.get('evidence')}'")
-            if not criteria:
-                criteria.append("Upfront onboarding deposit or processing fee requested.")
-
-        # Check for Recruitment Scam / Informal Job Bait (e.g. WhatsApp CV solicitation, withheld venue)
-        elif len(recruitment_hits) >= 2 or "Withheld interview address or venue" in matched_rules or "Unverified CV or resume solicitation on chat apps" in matched_rules:
-            scam_category = "Potential Recruitment Scam"
-            for m in matches:
-                if m.get("rule") in recruitment_fraud_rules or m.get("category") == "job":
-                    criteria.append(f"{m.get('rule')}: matched '{m.get('evidence')}'")
-            if not criteria:
-                criteria.append("Suspicious informal recruitment cues: CV requested via messaging app with withheld address.")
-
-        # Check Internship Scam
-        elif any(w in text_lower for w in ["internship", "intern", "stipend"]) and (
-            recruitment_hits or "Suspicious job offer" in matched_rules or "Unrealistic earnings" in matched_rules
-        ):
-            scam_category = "Internship Scam"
-            for m in matches:
-                if m.get("category") == "job" or m.get("rule") in recruitment_fraud_rules:
-                    criteria.append(f"{m.get('rule')}: matched '{m.get('evidence')}'")
-            if not criteria:
-                criteria.append("Internship opportunity conditioned on payment or unofficial communication channels.")
-
-        # Suspicious Job Offer (General)
-        elif "Suspicious job offer" in matched_rules or "Unrealistic earnings" in matched_rules:
-            scam_category = "Suspicious Job Offer"
-            for m in matches:
-                if m.get("category") == "job":
-                    criteria.append(f"{m.get('rule')}: matched '{m.get('evidence')}'")
-
-        # Identity Theft Attempt
-        elif "OTP or PIN request" in matched_rules or (
-            "Credential or KYC request" in matched_rules
-            and any(w in text_lower for w in ["aadhaar", "pan", "identity", "id proof", "passport", "bank details"])
-        ):
-            scam_category = "Identity Theft Attempt"
-            for m in matches:
-                if m.get("rule") in ["OTP or PIN request", "Credential or KYC request"]:
-                    criteria.append(f"Sensitive credentials requested: matched '{m.get('evidence')}'")
-
-        # Phishing
-        elif "Credential or KYC request" in matched_rules or any("imitates" in f for f in url_flags):
-            scam_category = "Phishing"
-            for m in matches:
-                if m.get("rule") == "Credential or KYC request":
-                    criteria.append(f"Credential harvesting or fake verification prompt: matched '{m.get('evidence')}'")
-            for f in url_flags:
-                if "imitates" in f:
-                    criteria.append(f)
-
-        # Impersonation
-        elif "Impersonation indicators" in matched_rules or any("imitates" in f for f in url_flags):
-            scam_category = "Impersonation"
-            for m in matches:
-                if m.get("rule") == "Impersonation indicators":
-                    criteria.append(f"Authority impersonation: matched '{m.get('evidence')}'")
-
-        # Prize or Lottery Scam
-        elif "Prize or reward bait" in matched_rules:
-            scam_category = "Prize or Lottery Scam"
-            for m in matches:
-                if m.get("rule") == "Prize or reward bait":
-                    criteria.append(f"Prize bait: matched '{m.get('evidence')}'")
-
-        # Investment Scam / Financial Fraud
-        elif any(w in text_lower for w in ["crypto", "forex", "trading", "investment", "guaranteed profit", "double your"]) or "Unexpected payment request" in matched_rules:
-            if any(w in text_lower for w in ["crypto", "forex", "trading", "investment"]):
-                scam_category = "Investment Scam"
-                criteria.append("Unregulated high-yield investment scheme or trading promises.")
-            else:
-                scam_category = "Financial Fraud"
-                for m in matches:
-                    if m.get("rule") == "Unexpected payment request":
-                        criteria.append(f"Advance fee demand: matched '{m.get('evidence')}'")
-
-        # Suspicious Communication
-        elif "Suspicious communication channel" in matched_rules or "Urgency or threat" in matched_rules:
+                crit = f"{m.get('rule')}: matched '{m.get('evidence')}'"
+                if crit not in criteria and len(criteria) < 5:
+                    criteria.append(crit)
+        elif any("imitates" in f for f in url_flags):
+            scam_category = "Phishing / Account Verification"
+            criteria = [f for f in url_flags if "imitates" in f]
+        elif matches and risk_score > 30:
             scam_category = "Suspicious Communication"
-            for m in matches:
-                criteria.append(f"{m.get('rule')}: matched '{m.get('evidence')}'")
-
-        # Fallback
+            criteria = [f"{m.get('rule')}: matched '{m.get('evidence')}'" for m in matches]
+        elif risk_score > 30:
+            scam_category = "Suspicious Communication"
+            criteria = [f"Potential threat cues flagged with risk score {risk_score}/100."]
+        elif matches:
+            scam_category = "Suspicious Communication"
+            criteria = [f"{m.get('rule')}: matched '{m.get('evidence')}'" for m in matches]
         else:
-            if risk_score >= 30:
-                scam_category = "Suspicious Communication"
-                criteria.append(f"Potential threat cues flagged with risk score {risk_score}/100.")
-            else:
-                scam_category = "Unclassified"
-                criteria.append("No explicit scam indicators or high-risk rule patterns matched.")
+            scam_category = "Unclassified"
+            criteria = ["No explicit scam indicators or high-risk rule patterns matched."]
 
     return {
         "scam_category": scam_category,

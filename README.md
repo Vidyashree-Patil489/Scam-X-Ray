@@ -16,7 +16,7 @@ ScamXRay analyzes input across three distinct channels:
 
 For text and OCR inputs, ScamXRay evaluates content through three detection layers:
 
-1. **Heuristic Rule Engine**: Deterministic regular expressions identifying high-risk recruitment signals, including upfront application fees, OTP/PIN/CVV requests, unrealistic salaries, suspicious contact methods (such as personal Gmail addresses or WhatsApp-only recruitment), withheld interview venues, and artificial urgency.
+1. **Heuristic Rule Engine**: Deterministic pattern and multi-signal rules covering both recruitment scams (job-context-gated upfront fees, unrealistic salaries, WhatsApp/Telegram CV solicitation, withheld interview venues, contact-domain mismatches) and non-job scams (PIN/OTP/password harvesting with warning negation guards, UPI collect-request/refund tricks, account-block and invoice phishing, authority impersonation / "digital arrest" with separate secrecy demands, utility disconnection threats, delivery/parcel fee lures, investment scams, task/part-time job scams, lottery/prize fees, remote-access customer-care scams, loan-app extortion, and gift-card impersonation), paired with legitimate recruitment and transactional false-positive guards.
 2. **Machine Learning Classifier**: A TF-IDF vectorizer paired with a Logistic Regression classifier trained on recruitment fraud data to assess text probability patterns.
 3. **AI Threat Assessment**: An LLM call via the Groq API (`openai/gpt-oss-20b`) that reviews the text and detected flags to generate a plain-language summary and actionable safety advice. The model prompt explicitly restricts the LLM from making claims about visual elements (such as logos, stamps, or document styling) that plain text cannot verify.
 
@@ -404,7 +404,7 @@ Primary threat evaluation endpoint for text, links, and screenshot OCR.
 | `risk_level` | string | Risk classification: `"Low"`, `"Medium"`, `"High"`, or `"Unknown"`. |
 | `verdict` / `url_verdict` | string \| null | URL evaluation outcome: `"Malicious"`, `"Suspicious"`, `"No threat found"`, or `"Unknown"` (null for text-only scans). |
 | `url_verdict_reason` | string \| null | Deterministic explanation for the URL verdict. |
-| `scam_category` | string | High-level categorization of the threat type. |
+| `scam_category` | string | Specific threat category selected by highest total rule points (`Phishing / Account Verification`, `UPI / Payment Fraud`, `Authority Impersonation (Digital Arrest)`, `Delivery / Parcel Fee Scam`, `Utility Disconnection Scam`, `Investment Scam`, `Task / Part-Time Job Scam`, `Lottery / Prize Scam`, `Customer-Care / Remote-Access Scam`, `Loan-App Extortion`, `Gift-Card / Impersonation Scam`; job-context-only `Fake Job Posting`, `Suspicious Job Offer`, `Potential Recruitment Scam`; or fallback `Suspicious Communication` / `Unclassified`). |
 | `classification_criteria` | string[] | Specific criteria triggering the classification. |
 | `radar_indicators` | object | Threat dimension scores (0–100): `urgency`, `payment`, `url_risk`, `ml_score`, and `impersonation`. |
 | `explanation` | string | Plain-language risk explanation (LLM-generated or deterministic fallback). |
@@ -418,7 +418,7 @@ Primary threat evaluation endpoint for text, links, and screenshot OCR.
 | `matches` / `flags` | object[] | Array of rule matches containing `rule`, `category`, `severity`, `evidence`, and exact character offsets `span: [start, end]`. |
 | `indicators` | object[] \| null | Structured indicators detected in the URL (`id`, `severity`, `points`, `description`, `value`). |
 | `verification_checks` | object[] \| null | Array of technical verification results covering DNS resolution, TLS certificate, domain age, and HTTP reachability. |
-| `categories` | string[] | Matched heuristic rule categories (e.g. `"financial"`, `"urgency"`, `"suspicious_contact"`). |
+| `categories` | string[] | Matched heuristic rule category tags consistent with the fired rules (e.g. `"phishing"`, `"upi_payment"`, `"authority_impersonation"`, `"delivery"`, `"utility"`, `"investment"`, `"task_scam"`, `"lottery"`, `"remote_access"`, `"extortion"`, `"gift_card"`, `"secrecy"`, `"urgency"`, `"financial"`, `"impersonation"`, `"job"`, `"other"`). |
 | `text` / `jobText` | string | Sanitized input text. |
 | `url` | string | Evaluated URL. |
 

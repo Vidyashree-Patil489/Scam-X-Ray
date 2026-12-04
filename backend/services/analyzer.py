@@ -15,9 +15,9 @@ MODEL = "openai/gpt-oss-20b"
 FALLBACK = {
     "explanation": "We couldn't generate an AI explanation right now. Please review the detected red flags carefully.",
     "safety_tips": [
-        "Never pay any fee to get a job. Real employers don't charge you.",
-        "Verify the company on its official website and LinkedIn.",
-        "Be careful if they only talk to you on WhatsApp or Telegram.",
+        "Never share an OTP, UPI PIN, card PIN, CVV, or password. A UPI PIN is only for sending money, never for receiving a refund or prize.",
+        "Never pay upfront fees, deposits, or small redelivery charges requested through unexpected links, WhatsApp, or Telegram.",
+        "Verify the sender independently via the official website, mobile app, or the phone number on your bank card before taking action.",
     ],
     "llm_score": None,
 }
@@ -35,21 +35,37 @@ def _build_prompt(job_text, rule_flags, ml_score, is_ocr=False):
         "Confine your analysis and reasoning strictly to the literal text words provided."
     )
 
-    return f"""You are a scam safety assistant for college students in India.
+    return f"""You are a scam safety assistant for everyday users in India. Do not assume the reader is a student unless the message itself clearly addresses students.
 
-Content to check (job posting, message, or URL):
+Scams come in many forms beyond fake job postings, including:
+- UPI and payment fraud (collect requests, "approve to receive" refund/cashback tricks, asking for UPI PIN, card PIN, CVV, OTP, or password)
+- Account-block or KYC phishing (threats that a bank account, SIM, or card will be blocked/suspended unless you verify via a link)
+- Authority impersonation / "digital arrest" (customs, police, CBI, court, cyber cell, RBI, ED, or narcotics threatening arrest, seized parcels, or video-call investigations with payment or secrecy demands)
+- Delivery / parcel fee scams (held or undelivered package demanding a small redelivery or customs fee via a link)
+- Utility disconnection threats (electricity, gas, water, or SIM disconnection tonight with a personal mobile number)
+- Investment and stock-tip scams (guaranteed or inflated returns, VIP trading groups, minimum deposits, instant withdrawals)
+- Part-time / task scams (liking or rating videos/products for high daily pay, first task paid instantly, Telegram/WhatsApp contact)
+- Lottery/prize fees, fake customer-care remote-access apps (AnyDesk, TeamViewer, QuickSupport, 9-digit codes), loan-app extortion, gift-card impersonation, and fake job or recruitment scams.
+
+Equally important: routine transactional and everyday messages are NORMAL and should receive a low risk score, including:
+- A genuine bank OTP SMS that warns not to share the OTP with anyone (do NOT call a message phishing or high risk just because it contains the word "OTP" or "KYC")
+- A genuine delivery or order update mentioning tracking with no payment request and no suspicious link
+- A genuine bank KYC reminder directing the customer to a branch or official app while warning never to share credentials
+- A genuine campus placement or company interview email with no upfront fee, or an ordinary personal message.
+
+Content to check (message, email, job posting, or URL):
 \"\"\"
 {job_text[:3000]}
 \"\"\"
 
-IMPORTANT: This text may come from OCR of a screenshot or poster. OCR often produces garbled words, stray symbols, missing headings and broken line order. Never treat messy formatting, strange characters or missing text as a warning sign. Judge only the real content: what is asked of the person, money, contact channels, urgency, salary promises, and how professional the details are.
+IMPORTANT: This text may come from OCR of a screenshot or poster. OCR often produces garbled words, stray symbols, missing headings and broken line order. Never treat messy formatting, strange characters or missing text as a warning sign. Judge only the real content: what is asked of the person, credentials or money requested, links, contact channels, threats, secrecy, urgency, and promises.
 
 {visual_instruction}
 
 Red flags detected by rules:
 {flags_text}
 
-ML similarity to known fake postings (0-100). Weak signal, trained mostly on US data. If no red flags were detected by rules, do not call it a scam based on this alone, say it needs verification: {ml_score}
+ML similarity to known fake postings (0-100). Weak signal, trained mostly on US job-scam data. If no red flags were detected by rules, do not call it a scam based on this alone, say it needs verification: {ml_score}
 
 Respond with ONLY a JSON object, no markdown, no extra text, in exactly this format:
 {{"risk_score": 0,
@@ -58,11 +74,11 @@ Respond with ONLY a JSON object, no markdown, no extra text, in exactly this for
 
 risk_score is an integer 0-100 of how likely this is a scam, using your own judgment of the content and the flags.
 
-The explanation must cover, in simple student-friendly language:
+The explanation must cover, in simple, clear language:
 1. Your overall verdict and why.
 2. What looks normal or reassuring (if anything).
 3. What looks suspicious (if anything), quoting the exact phrases.
-4. What the student should verify before replying or paying anything.
+4. What the reader should verify before replying, clicking, sharing codes, or paying anything.
 Do not repeat the safety tips inside the explanation.
 
 Give exactly 3 actionable safety tips.
