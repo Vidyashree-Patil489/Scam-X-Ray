@@ -1,9 +1,0 @@
-services:
-  - type: web
-    name: jobshield-backend
-    runtime: python
-    buildCommand: pip install -r backend/requirements.txt
-    startCommand: cd backend && python app.py
-    envVars:
-      - key: GROQ_API_KEY
-        sync: false

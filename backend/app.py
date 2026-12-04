@@ -470,5 +470,7 @@ def analyze_image():
 
 
 if __name__ == "__main__":
+    host = os.getenv("HOST", "127.0.0.1")
     port = int(os.getenv("PORT", 5000))
-    app.run(host="127.0.0.1", port=port, debug=True)
+    debug = os.getenv("FLASK_DEBUG", "").strip().lower() in ("1", "true", "yes", "on")
+    app.run(host=host, port=port, debug=debug)

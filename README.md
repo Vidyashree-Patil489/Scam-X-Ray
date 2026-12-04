@@ -466,22 +466,15 @@ npm run build
 
 ## Deployment
 
-The repository includes preconfigured deployment specifications for web hosting:
+The repository includes deployment specifications for light web hosting (text, URL, and client-side OCR scans without PyTorch):
 
-- **`backend/render.yaml`**: A Render blueprint configuration defining a Python web service:
-  - Build command: `pip install -r backend/requirements.txt`
-  - Start command: `cd backend && python app.py`
-  - Environment variable: `GROQ_API_KEY` (sync: false)
-- **`backend/Procfile`**: Process definition for platforms utilizing Procfiles (e.g. Heroku or Render):
-  - Command: `web: python app.py` (or Gunicorn via `gunicorn app:app`)
-
-A deployment requires:
-1. Python 3.10+ runtime.
-2. `GROQ_API_KEY` environment variable configured in the host environment settings.
-3. Node.js build pipeline for static hosting of the `frontend/dist` directory (e.g., via Vercel, Netlify, or Render Static Sites).
-
-> [!IMPORTANT]
-> The frontend single-page application currently has `const API_URL = 'http://127.0.0.1:5000/analyze'` hard-coded in `frontend/src/pages/Analyzer.jsx`. When deploying the frontend to a remote static host (such as Vercel or Netlify), this endpoint must be updated to the live URL of your deployed backend service before building production assets (`npm run build`).
+- **Light install (default, text/URL/OCR)**: `pip install -r backend/requirements.txt` — runs on small instances without `torch` or `transformers` (`/analyze-image` returns HTTP 503 when image dependencies are absent).
+- **Image detection install**: `pip install -r backend/requirements-image.txt` — adds PyTorch, Transformers, and Hugging Face Hub for `/analyze-image`, and requires a larger instance with sufficient RAM and disk space.
+- **`render.yaml` (repo root)**: Render blueprint defining the `jobshield-backend` Python web service with `rootDir: backend`, build command `pip install -r requirements.txt`, and start command `gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --timeout 120`.
+- **`backend/Procfile`**: `web: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --timeout 120`.
+- **Environment variables (names only)**:
+  - Backend: `GROQ_API_KEY`, `PORT`, `HOST`, `FLASK_DEBUG`
+  - Frontend: `VITE_API_URL` (set before `npm run build` for static hosting such as Vercel, Netlify, or Render Static Sites)
 
 ## Privacy and Data Handling
 
