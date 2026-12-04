@@ -438,7 +438,7 @@ def analyze_image():
             "error": "Image detection is temporarily unavailable"
         }), 503
 
-        try:
+    try:
         result = detect_image(img)
         return jsonify(result), 200
     except Exception:
