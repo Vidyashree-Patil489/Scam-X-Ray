@@ -363,7 +363,7 @@ Environment variables read by the backend:
 | `PORT` | Optional | Specifies the local TCP port on which the Flask development server listens. | Defaults to `5000`. |
 | `FLASK_DEBUG` | Optional | Enables Flask debug mode when set to `"true"`. | Defaults to `false`. |
 
-The frontend does not require any build-time or runtime environment variables.
+For the frontend, set optional `VITE_API_URL` (see `frontend/.env.example`) to point to a deployed backend; it defaults to `http://127.0.0.1:5000` when unset.
 
 ## API Documentation
 

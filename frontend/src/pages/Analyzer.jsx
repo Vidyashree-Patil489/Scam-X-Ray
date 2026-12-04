@@ -11,8 +11,9 @@ import {
   RefreshCwIcon,
   ShieldIcon
 } from '../components/Icons';
+import { API_BASE_URL } from '../config';
 
-const API_URL = 'http://127.0.0.1:5000/analyze';
+const API_URL = `${API_BASE_URL}/analyze`;
 
 const TEST_DATASETS = [
   { label: 'Select a sample to test...', value: '' },
@@ -257,7 +258,7 @@ export default function Analyzer() {
         },
       });
     } catch (err) {
-      setErrorMessage(err.message || 'Could not connect to the backend server at http://127.0.0.1:5000.');
+      setErrorMessage(err.message || `Could not connect to the backend server at ${API_BASE_URL}.`);
     } finally {
       setAnalyzing(false);
     }

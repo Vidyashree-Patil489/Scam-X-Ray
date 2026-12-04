@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { API_BASE_URL } from '../config';
 import { ImageIcon } from '../components/Icons';
 
 const LIMITATIONS_CONTENT = {
@@ -136,7 +137,7 @@ export default function AIImageDetection() {
       const formData = new FormData();
       formData.append('image', image);
 
-      const response = await fetch('http://127.0.0.1:5000/analyze-image', {
+      const response = await fetch(`${API_BASE_URL}/analyze-image`, {
         method: 'POST',
         body: formData,
       });
