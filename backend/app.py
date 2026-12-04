@@ -254,6 +254,7 @@ def analyze():
     text_flags = rule_result.get("rule_flags", [])
     categories = rule_result.get("categories", [])
     matches = rule_result.get("matches", [])
+    highlight_spans = rule_result.get("highlight_spans", [])
 
     # Layer 2: ML
     ml_score = None
@@ -374,6 +375,7 @@ def analyze():
         "verification_checks": url_result.get("verification_checks", []) if url else None,
         "matches": matches,
         "flags": matches,
+        "highlight_spans": highlight_spans,
     }
 
     return jsonify(response), 200

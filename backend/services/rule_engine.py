@@ -8,6 +8,9 @@ ROLES_PATTERN = (
     r"graphic\s+designer|content\s+writer)"
 )
 
+# Intra-sentence bridge that tolerates single OCR line breaks but stops at sentence or paragraph boundaries
+_IN_SENT = r"(?:(?!\n\n)[^.!?])"
+
 # =============================================================================
 # CONTEXT & NEGATION GUARDS
 # =============================================================================
@@ -28,15 +31,30 @@ URL_OR_LINK_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
-# Sentence-level warning / negation guard for genuine bank/OTP/KYC security warnings
+# Link extractor for highlight-only spans (Item 1):
+# Matches http/https URLs, www. links, and bare domains with a path (e.g. parivahan-echallan.xyz/pay).
+# Excludes email addresses via negative lookbehind for '@'.
+HIGHLIGHT_LINK_PATTERN = re.compile(
+    r"(?<!@)(?:"
+    r"https?://[^\s<>\"'`]+|"
+    r"(?<![A-Za-z0-9._%+-])www\.[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+(?:/[^\s<>\"'`]*)?|"
+    r"(?<![@\w./-])\b[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?"
+    r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*"
+    r"\.(?:[A-Za-z]{2,12})/[^\s<>\"'`]*"
+    r")",
+    re.IGNORECASE,
+)
+_LINK_TRAILING_PUNCT = ".,;:!?)'\"]}>"
+
+# Sentence-level warning / negation guard for genuine bank/OTP/KYC/ID security warnings
 CREDENTIAL_WARNING_RE = re.compile(
     r"\b(?:do\s+not|don'?t|dont|never|not\s+to|avoid|refuse\s+to|should\s+not|shouldn'?t|must\s+not|mustn'?t)\s+"
-    r"(?:ever\s+)?(?:share|disclose|reveal|tell|give|enter|provide|send|forward|divulge)\b|"
-    r"\b(?:we|bank|banks|staff|officials?|executives?|employees?|representatives?|company|rbi|npci)\s+"
+    r"(?:ever\s+)?(?:share|disclose|reveal|tell|give|enter|provide|send|forward|divulge|submit)\b|"
+    r"\b(?:we|bank|banks|staff|officials?|executives?|employees?|representatives?|company|rbi|npci|government|govt|portal)\s+"
     r"(?:will\s+)?never\s+(?:ask|call|sms|message|request|seek|demand)\b|"
-    r"\bnever\s+(?:share|disclose|give|tell|enter|reveal|ask\s+for)\b|"
+    r"\bnever\s+(?:share|disclose|give|tell|enter|reveal|submit|ask\s+for)\b|"
     r"\bkisi\s+(?:ko|ke\s+saath|se)\s+(?:bhi\s+)?(?:share\s+(?:mat|na)|mat\s+bat|na\s+bat)\b|"
-    r"\b(?:otp|pin|cvv|password)\s+(?:kisi\s+ko\s+)?(?:mat|na)\s+(?:batayein|batao|bata|share|do|dein)\b",
+    r"\b(?:otp|pin|cvv|password|aadhaar|aadhar|pan|bank\s+details|card\s+details)\s+(?:kisi\s+ko\s+)?(?:mat|na)\s+(?:batayein|batao|bata|share|do|dein|bhejo|bhejein)\b",
     re.IGNORECASE,
 )
 
@@ -75,9 +93,26 @@ def has_job_context(text: str) -> bool:
 
 
 def _enclosing_sentence(text: str, start: int, end: int) -> str:
-    """Return the sentence containing [start, end]."""
-    left = max(text.rfind(".", 0, start), text.rfind("!", 0, start), text.rfind("?", 0, start), text.rfind("\n", 0, start))
-    right_candidates = [pos for pos in (text.find(".", end), text.find("!", end), text.find("?", end), text.find("\n", end)) if pos != -1]
+    """Return the sentence containing [start, end], tolerating single OCR line breaks."""
+    left_candidates = [
+        text.rfind(".", 0, start),
+        text.rfind("!", 0, start),
+        text.rfind("?", 0, start),
+    ]
+    para_left = text.rfind("\n\n", 0, start)
+    if para_left != -1:
+        left_candidates.append(para_left + 1)
+    left = max(left_candidates)
+
+    right_candidates = [
+        pos for pos in (
+            text.find(".", end),
+            text.find("!", end),
+            text.find("?", end),
+            text.find("\n\n", end),
+        )
+        if pos != -1
+    ]
     right = min(right_candidates) if right_candidates else len(text)
     return text[left + 1 : right]
 
@@ -90,25 +125,29 @@ def _is_credential_warning_sentence(text: str, start: int, end: int) -> bool:
 
 def _is_fee_negated(text: str, start: int, end: int) -> bool:
     """Return True if a fee/payment mention is explicitly negated (e.g. 'no registration fee')."""
-    left = max(
+    left_candidates = [
         text.rfind(".", 0, start),
         text.rfind("!", 0, start),
         text.rfind("?", 0, start),
-        text.rfind("\n", 0, start),
         text.rfind(",", 0, start),
         text.rfind(";", 0, start),
-    )
+    ]
+    para_left = text.rfind("\n\n", 0, start)
+    if para_left != -1:
+        left_candidates.append(para_left + 1)
+    left = max(left_candidates)
     prefix = text[left + 1 : start]
     if FEE_NEGATION_PREFIX_RE.search(prefix):
         return True
+
     right_candidates = [
         pos for pos in (
             text.find(".", end),
             text.find("!", end),
             text.find("?", end),
-            text.find("\n", end),
             text.find(",", end),
             text.find(";", end),
+            text.find("\n\n", end),
         )
         if pos != -1
     ]
@@ -126,6 +165,7 @@ def is_genuine_transactional_context(text: str) -> bool:
     1. Genuine OTP SMS that includes a do-not-share warning and no link or payment demand.
     2. Genuine delivery/order tracking update with no payment request and no link.
     3. Genuine bank KYC renewal advisory telling the user to visit a branch/official app with no link or threat.
+    4. Genuine scholarship/grant credit notification ('scholarship credited to your account') with no fee or ID request.
     """
     if not text:
         return False
@@ -144,7 +184,7 @@ def is_genuine_transactional_context(text: str) -> bool:
 
     # 2. Genuine delivery update: out for delivery / tracking in app + no non-negated payment demand
     if (
-        re.search(r"\b(?:out\s+for\s+delivery|order\s*#?\d+|track\s+(?:it|your\s+order)\s+in\s+(?:the\s+)?app|will\s+reach\s+you|dispatched|shipped)\b", text, re.IGNORECASE)
+        re.search(r"\b(?:out\s+for\s+delivery|order\s*#?\d+|track\s+(?:it|your\s+order)\s+in\s+(?:the\s+)?app|will\s+(?:reach|arrive)\s+|dispatched|shipped)\b", text, re.IGNORECASE)
         and not re.search(r"\b(?:undelivered|incomplete\s+address|could\s+not\s+be\s+delivered|redelivery\s+fee|customs\s+fee|held\s+at\s+customs)\b", text, re.IGNORECASE)
     ):
         return True
@@ -154,6 +194,13 @@ def is_genuine_transactional_context(text: str) -> bool:
         re.search(r"\b(?:visit\s+(?:your\s+)?nearest\s+branch|official\s+mobile\s+app)\b", text, re.IGNORECASE)
         and CREDENTIAL_WARNING_RE.search(text)
         and not re.search(r"\b(?:will\s+be\s+(?:blocked|suspended|closed)|arrest|pay\s+|deposit)\b", text, re.IGNORECASE)
+    ):
+        return True
+
+    # 4. Genuine scholarship/grant credit notification with no payment or ID-sharing demand
+    if (
+        re.search(r"\b(?:scholarship|grant|stipend|subsidy)\b" + _IN_SENT + r"{0,40}\b(?:has\s+been\s+|is\s+)?credited\s+to\s+your\s+(?:bank\s+)?account\b", text, re.IGNORECASE)
+        and not re.search(r"\b(?:pay\s+|registration\s+fee|processing\s+fee|share\s+your\s+(?:aadhaar|aadhar|pan|otp|pin|bank))\b", text, re.IGNORECASE)
     ):
         return True
 
@@ -189,7 +236,6 @@ def _is_clean_corporate_abbreviation_domain(text: str, reg_domain: str, domain_l
     if any(tok in domain_label for tok in SPOOF_DOMAIN_TOKENS):
         return False
 
-    # Look for "Acme Technologies" -> "acmetech", "Acme Corp" -> "acmecorp", etc.
     suffix_abbrevs = {
         "technologies": ("tech", "technologies"),
         "technology": ("tech", "technology"),
@@ -215,6 +261,32 @@ def _is_clean_corporate_abbreviation_domain(text: str, reg_domain: str, domain_l
     return False
 
 
+def extract_link_highlight_spans(text: str, matches: list[dict]) -> list[dict]:
+    """
+    Extract highlight-only character spans ({start, end}) for links in the analysed text
+    (http/https URLs, www. links, and bare domains with a path such as parivahan-echallan.xyz/pay).
+    Returns [] when no rule flag fired for the text (no flags -> no link highlight).
+    Trailing punctuation is stripped from each span.
+    """
+    if not text or not matches:
+        return []
+
+    raw_spans = []
+    for m in HIGHLIGHT_LINK_PATTERN.finditer(text):
+        start, end = m.start(), m.end()
+        # Strip trailing punctuation so '.' / ',' / ')' are not highlighted
+        while end > start and text[end - 1] in _LINK_TRAILING_PUNCT:
+            end -= 1
+        if end <= start:
+            continue
+        # Ensure we did not capture part of an email address (e.g. user@domain.com/...)
+        if start > 0 and text[start - 1] == "@":
+            continue
+        raw_spans.append({"start": start, "end": end})
+
+    return merge_rule_spans(raw_spans)
+
+
 # =============================================================================
 # STANDARD PHRASE RULES
 # =============================================================================
@@ -228,11 +300,23 @@ RULES = [
         "credential_guard": True,
         "patterns": [
             r"\b(?:share|provide|enter|send|give|tell|confirm|verify|submit|type|input|forward|disclose)\s+(?:me\s+|us\s+)?(?:with\s+)?(?:your\s+|ur\s+|the\s+|this\s+)?(?:(?:4|6)[\s-]?digit\s+)?(?:upi\s+pin|card\s+pin|atm\s+pin|mpin|tpin|pin|cvv|otp|one[\s-]?time\s+password|password|passcode)\b",
-            r"\b(?:confirm|verify|authenticate|complete|approve)\b[^\n\r.!?]{0,45}\b(?:with\s+)?(?:your\s+|ur\s+|the\s+)?(?:upi\s+pin|card\s+pin|atm\s+pin|mpin|cvv|otp|password)\b",
+            r"\b(?:confirm|verify|authenticate|complete|approve)\b" + _IN_SENT + r"{0,45}\b(?:with\s+)?(?:your\s+|ur\s+|the\s+)?(?:upi\s+pin|card\s+pin|atm\s+pin|mpin|cvv|otp|password)\b",
             r"\b(?:share|send|enter|provide|tell|give|confirm|forward|type|submit)\s+(?:me\s+|us\s+)?(?:your\s+|ur\s+|the\s+|this\s+)?(?:(?:4|6)[\s-]?digit\s+)?(?:verification\s+|security\s+|sms\s+|login\s+|one[\s-]?time\s+)?code\b",
             # Hindi-English (Hinglish) variants
             r"\b(?:upi\s+pin|card\s+pin|atm\s+pin|pin|cvv|otp|password)\s+(?:share|batao|batayein|bhejo|bhejein|daalo|dalein|dal\s+ke|enter|dijiye|do)\b",
             r"\b(?:apna|apni|your)\s+(?:upi\s+pin|pin|otp|cvv|password)\s+(?:share|enter|batao|batayein|bhejo|daalo|dalein)\b",
+        ],
+    },
+    {
+        "name": "Sensitive ID / bank details requested",
+        "category": "identity",
+        "severity": 25,
+        "credential_guard": True,
+        "patterns": [
+            r"\b(?:share|send|provide|submit|forward|upload|give|enter|reply\s+with|whatsapp|bhejo|bhejein|batao|batayein|dijiye)\b"
+            + _IN_SENT + r"{0,50}\b(?:aadhaar(?:\s+(?:card|number|no\.?))?|aadhar(?:\s+(?:card|number|no\.?))?|pan\s*(?:card|number|no\.?)|bank\s+(?:account(?:\s+number)?|a/c|details|passbook|info)|account\s+number|ifsc\s+code|(?:debit|credit|atm)\s+card\s+(?:number|details)|card\s+details)\b",
+            r"\b(?:aadhaar(?:\s+(?:card|number))?|aadhar(?:\s+(?:card|number))?|pan\s*(?:card|number)|bank\s+(?:details|account)|account\s+number|card\s+details)\b"
+            + _IN_SENT + r"{0,30}\b(?:bhejo|bhejein|share\s+karo|send\s+karo|batao|batayein|dijiye|submit\s+karo)\b",
         ],
     },
     {
@@ -241,16 +325,16 @@ RULES = [
         "severity": 35,
         "critical": True,
         "patterns": [
-            r"\b(?:approve|accept|confirm|click|tap|authorize|authorise)\b[^\n\r.!?]{0,45}\bcollect\s+request\b",
+            r"\b(?:approve|accept|confirm|click|tap|authorize|authorise)\b" + _IN_SENT + r"{0,45}\bcollect\s+request\b",
             r"\bcollect\s+request\b",
-            r"\b(?:approve|accept|confirm|scan|enter\s+(?:your\s+|ur\s+)?(?:upi\s+)?pin)\b[^\n\r.!?]{0,45}\b(?:to\s+)?(?:receive|get|claim|credit)\s+(?:the\s+|your\s+)?(?:money|amount|refund|cashback|prize|payment|rs\.?|₹|inr|\d+)\b",
-            r"\b(?:to\s+)?(?:receive|get|claim|credit)\s+(?:the\s+|your\s+)?(?:money|amount|refund|cashback|prize|payment)\b[^\n\r.!?]{0,70}\b(?:open\s+(?:your\s+|ur\s+)?(?:upi|gpay|google\s*pay|phonepe|paytm|bhim|payment)\s*(?:app)?|approve|collect\s+request|scan\s+(?:the\s+|this\s+)?qr|enter\s+(?:your\s+|ur\s+)?(?:upi\s+)?pin)\b",
-            r"\b(?:refund|cashback|prize|reward)\b[^\n\r.!?]{0,75}\b(?:upi\s+app|gpay|google\s*pay|phonepe|paytm|bhim|collect\s+request|scan\s+(?:the\s+|this\s+)?qr|upi\s+pin)\b",
+            r"\b(?:approve|accept|confirm|scan|enter\s+(?:your\s+|ur\s+)?(?:upi\s+)?pin)\b" + _IN_SENT + r"{0,45}\b(?:to\s+)?(?:receive|get|claim|credit)\s+(?:the\s+|your\s+)?(?:money|amount|refund|cashback|prize|payment|rs\.?|₹|inr|\d+)\b",
+            r"\b(?:to\s+)?(?:receive|get|claim|credit)\s+(?:the\s+|your\s+)?(?:money|amount|refund|cashback|prize|payment)\b" + _IN_SENT + r"{0,70}\b(?:open\s+(?:your\s+|ur\s+)?(?:upi|gpay|google\s*pay|phonepe|paytm|bhim|payment)\s*(?:app)?|approve|collect\s+request|scan\s+(?:the\s+|this\s+)?qr|enter\s+(?:your\s+|ur\s+)?(?:upi\s+)?pin)\b",
+            r"\b(?:refund|cashback|prize|reward)\b" + _IN_SENT + r"{0,75}\b(?:upi\s+app|gpay|google\s*pay|phonepe|paytm|bhim|collect\s+request|scan\s+(?:the\s+|this\s+)?qr|upi\s+pin)\b",
             r"\bscan\s+(?:the\s+|this\s+)?qr\s*(?:code)?\s+(?:to\s+)?(?:receive|get|claim|credit)\b",
             # Hinglish variants
-            r"\b(?:paise|paisa|refund|cashback|amount)\s+(?:paane|pane|lene|receive\s+karne|milne)\s+ke\s+liye\b[^\n\r.!?]{0,60}\b(?:pin|upi|qr|approve|request|paytm|phonepe|gpay)\b",
+            r"\b(?:paise|paisa|refund|cashback|amount)\s+(?:paane|pane|lene|receive\s+karne|milne)\s+ke\s+liye\b" + _IN_SENT + r"{0,60}\b(?:pin|upi|qr|approve|request|paytm|phonepe|gpay)\b",
             r"\b(?:upi|gpay|phonepe|paytm|bhim)\s+(?:request|collect(?:\s+request)?)\s+(?:approve|accept)\s+(?:karo|karein|kijiye|karna|krna)\b",
-            r"\bqr\s*(?:code)?\s+scan\s+(?:karo|karein|kijiye)\b[^\n\r.!?]{0,45}\b(?:receive|paise|paisa|refund|cashback|credit|mil)\b",
+            r"\bqr\s*(?:code)?\s+scan\s+(?:karo|karein|kijiye)\b" + _IN_SENT + r"{0,45}\b(?:receive|paise|paisa|refund|cashback|credit|mil)\b",
         ],
     },
     {
@@ -262,7 +346,7 @@ RULES = [
             r"\b(?:anydesk|any\s+desk|teamviewer|team\s+viewer|quicksupport|quick\s+support|rustdesk|ammyy\s+admin|ultraviewer|airdroid)\b",
             r"\b(?:install|download|open|use)\s+(?:the\s+|a\s+|this\s+)?(?:remote\s+(?:support|access|desktop|control|assistance)\s+app|screen[\s-]?sharing\s+app)\b",
             r"\b(?:share|send|give|tell|provide|batao|batayein|bhejo)\s+(?:me\s+|us\s+)?(?:the\s+|your\s+|ur\s+)?9[\s-]?digit\s*(?:code|number|id|pin)\b",
-            r"\b(?:customer\s+(?:care|support)|helpline|executive)\b[^\n\r.!?]{0,80}\b(?:remote\s+(?:support|access)|screen\s+share|complete\s+(?:the\s+)?refund\s+on\s+your\s+phone|control\s+your\s+phone)\b",
+            r"\b(?:customer\s+(?:care|support)|helpline|executive)\b" + _IN_SENT + r"{0,80}\b(?:remote\s+(?:support|access)|screen\s+share|complete\s+(?:the\s+)?refund\s+on\s+your\s+phone|control\s+your\s+phone)\b",
             r"\b9[\s-]?digit\s+(?:code|number|id)\s+(?:batao|batayein|share\s+karo|bhejo|dijiye)\b",
         ],
     },
@@ -288,7 +372,7 @@ RULES = [
             r"\blimited\s+slots?\b",
             r"\bregistration\s+closes?\b",
             r"\bjoin\s+today\b",
-            r"\bactivate\s+.*?\s+instantly\b",
+            r"\bactivate\s+" + _IN_SENT + r"{1,40}?\s+instantly\b",
             r"\baccount\s+will\s+be\s+blocked\b",
             r"\bact\s+immediately\b",
             r"\bwithin\s+\d+\s+(?:minutes?|mins?|hours?|hrs?)\b",
@@ -321,19 +405,21 @@ RULES = [
         "severity": 25,
         "fee_guard": True,
         "patterns": [
-            r"\brefundable\s+.*?\s+deposit\b",
+            r"\brefundable\s+" + _IN_SENT + r"{1,30}?\s+deposit\b",
             r"\bactivation\s+deposit\b",
             r"\bserver\s+activation\b",
             r"\bdeposit\s+of\s+[₹$]?\s*\d+",
             r"\bregistration\s+fee\b",
             r"\bprocessing\s+(?:fee|charges?)\b",
             r"\bredelivery\s+(?:fee|charges?)\b",
+            r"\brelease\s+(?:fee|charges?)\b",
+            r"\bclaim\s+(?:fee|charges?)\b",
             r"\bpay\s+(?:now|first|in\s+advance)\b",
             r"\bsecurity\s+deposit\b",
             r"\btransfer\s+(?:money|funds)\b",
             r"\bsend\s+money\b",
             r"\bpay\s+to\s+receive\b",
-            r"\bpay\s+.*?\s+to\s+unlock\b",
+            r"\bpay\s+" + _IN_SENT + r"{1,35}?\s+to\s+(?:unlock|release|claim)\b",
             r"\bimmediate\s+payment\s+required\b",
             r"\bsettle\s+(?:the\s+)?(?:amount|balance|invoice)\s+(?:today|immediately)\b",
         ],
@@ -349,7 +435,7 @@ RULES = [
             r"\bfree\s+gift\b",
             r"\blucky\s+(?:winner|draw)\b",
             r"\bcashback\s+waiting\b",
-            r"\bclaim\s+.*?\s+reward\b",
+            r"\bclaim\s+" + _IN_SENT + r"{1,30}?\s+reward\b",
         ],
     },
     {
@@ -386,12 +472,12 @@ RULES = [
         "patterns": [
             r"\bno\s+prior\s+experience\b",
             r"\bworking\s+just\s+(?:\d+\s*(?:[-–—]|\bto\b)\s*)?\d+\s+hours?\b",
-            r"\bearn\s+[₹$]?\s*[\d,]+\s+.*?month\b",
+            r"\bearn\s+[₹$]?\s*[\d,]+\s+" + _IN_SENT + r"{0,25}?month\b",
             r"\b(?:\d+\s*(?:[-–—]|\bto\b)\s*)?\d+\s+hours?\s+daily\b",
             r"\bno\s+interview\s+required\b",
             r"\bguaranteed\s+income\b",
-            r"\bearn\s+.*?\s+per\s+day\b",
-            r"\bpay\s+.*?\s+to\s+join\b",
+            r"\bearn\s+" + _IN_SENT + r"{1,30}?\s+per\s+day\b",
+            r"\bpay\s+" + _IN_SENT + r"{1,30}?\s+to\s+join\b",
             r"\bno\s+experience\s+needed\b",
             r"\bno\s+experience\s+required\b",
             r"\bno\s+(?:skills?|qualification|degree)\s+(?:required|needed)\b",
@@ -445,11 +531,8 @@ RULES = [
         "category": "job",
         "severity": 25,
         "patterns": [
-            # Active phrasing: provide / share / send / give the detailed interview address
             r"\b(?:provide|share|send|give|release|disclose)\s+(?:the\s+)?(?:detailed\s+|full\s+)?(?:interview\s+)?(?:address|venue|location)\b",
-            # Passive phrasing: address will be shared / provided / sent
             r"\b(?:address|venue|location)\s+(?:will\s+be|is)\s+(?:shared|sent|given|provided|disclosed)\b",
-            # Conditional withholding: address after/once cv/resume/reply
             r"\b(?:address|venue|location)\b[\s\S]{0,50}\b(?:after|once|upon)\b[\s\S]{0,40}\b(?:cv|resume|sharing|sending|confirm|received?)\b",
             r"\b(?:share|send)\s+(?:your\s+)?(?:cv|resume)\b[\s\S]{0,60}\b(?:provide|share|send|give)\s+(?:the\s+)?(?:detailed\s+)?(?:interview\s+)?(?:address|venue|location)\b",
             r"\b(?:share|send|forward)\s+(?:your\s+)?(?:cv|resume)\b[\s\S]{0,50}\bfor\s+(?:the\s+)?(?:detailed\s+|full\s+)?(?:interview\s+)?(?:address|venue|location)\b",
@@ -465,6 +548,7 @@ RULES = [
             r"\bwhats\s?app[\s-]+only\b",
             r"\btelegram[\s-]+only\b",
             r"\b(?:contact|message|text|apply|reach|dm)\b[^\n\r]{0,30}\b(?:whats\s?app|telegram)\b",
+            r"\b(?:contact|message|text|apply|reach|dm)\s+(?:me\s+|us\s+|hr\s+|manager\s+|them\s+)?(?:on|at|via|over|through)\s+(?:this\s+)?(?:whats\s?app|telegram)\b",
             r"\b(?:telegram|whatsapp)\s+(?:group|channel)\b",
             r"\bjoin\s+(?:our\s+|the\s+)?(?:telegram|whatsapp)\b",
             r"\btelegram:\s*@[\w]+",
@@ -500,14 +584,14 @@ RULES = [
 
 
 # =============================================================================
-# COMPOSITIONAL NON-JOB SCAM RULES (Items 1c-1i, 1k-1l, Invoice Phishing)
+# COMPOSITIONAL NON-JOB SCAM RULES (Items 1c-1i, 1k-1l, Round 2 Items 2-4)
 # =============================================================================
 
 # 1c. Account-block phishing
 _ACCT_BLOCK_RE = re.compile(
     r"\b(?:bank\s+|net\s*banking\s+|sbi\s+|hdfc\s+|icici\s+|axis\s+|paytm\s+|upi\s+|your\s+|ur\s+|aapka\s+|apka\s+)?"
     r"(?:account|a/c|acct|khata|sim(?:\s+card)?|mobile\s+number|debit\s+card|credit\s+card|card|wallet|net\s*banking|service)\b"
-    r"[^\n\r.!?]{0,45}\b(?:(?:will|shall|may|is\s+going\s+to|about\s+to)\s+be\s+|is\s+(?:being\s+)?|has\s+been\s+|ho\s+jayega|kar\s+diya\s+jayega|band\s+ho\s+jayega)?"
+    + _IN_SENT + r"{0,45}\b(?:(?:will|shall|may|is\s+going\s+to|about\s+to)\s+be\s+|is\s+(?:being\s+)?|has\s+been\s+|ho\s+jayega|kar\s+diya\s+jayega|band\s+ho\s+jayega)?"
     r"(?:permanently\s+|temporarily\s+)?(?:blocked|suspended|closed|deactivated|frozen|locked|restricted|terminated|disabled|band|block)\b|"
     r"\bpermanent\s+loss\s+of\s+(?:your\s+)?(?:data|account|access)\b",
     re.IGNORECASE,
@@ -538,25 +622,25 @@ _AUTH_ENTITY_RE = re.compile(
 _AUTH_THREAT_RE = re.compile(
     r"\b(?:arrest(?:ed)?|digital\s+arrest|arrest\s+warrant|warrant\s+(?:issued|against)|"
     r"case\s+(?:is\s+|has\s+been\s+)?(?:registered|filed|lodged)|fir\s+(?:is\s+)?(?:registered|filed|lodged)|"
-    r"(?:parcel|package|courier|consignment)\b[^\n\r.!?]{0,60}\b(?:illegal|drugs|narcotics|contraband|seized|held)|"
+    r"(?:parcel|package|courier|consignment)\b" + _IN_SENT + r"{0,60}\b(?:illegal|drugs|narcotics|contraband|seized|held)|"
     r"seized\s+(?:parcel|package|courier|consignment|drugs)|"
-    r"(?:join\s+(?:a\s+)?|on\s+(?:a\s+)?)?video[\s-]?call\b[^\n\r.!?]{0,45}\b(?:investigat|officer|police|cbi|court|verif|interrogat|statement)?|"
+    r"(?:join\s+(?:a\s+)?|on\s+(?:a\s+)?)?video[\s-]?call\b" + _IN_SENT + r"{0,45}\b(?:investigat|officer|police|cbi|court|verif|interrogat|statement)?|"
     r"money\s+laundering|non[\s-]?bailable|giraftar(?:i)?|case\s+darj)\b",
     re.IGNORECASE,
 )
 _AUTH_PAY_OR_SECRECY_RE = re.compile(
-    r"(?:(?:₹|rs\.?|inr)\s?\d|security\s+deposit|\b(?:pay|transfer|deposit|send)\b[^\n\r.!?]{0,40}\b(?:money|funds|amount|fine|penalty|bail|deposit|account|rs\.?|₹|inr)|"
+    r"(?:(?:₹|rs\.?|inr)\s?\d|security\s+deposit|\b(?:pay|transfer|deposit|send)\b" + _IN_SENT + r"{0,40}\b(?:money|funds|amount|fine|penalty|bail|deposit|account|rs\.?|₹|inr)|"
     r"\b(?:rbi\s+verification\s+account|safe\s+custody\s+account|clearance\s+fee|jama\s+karo|bhugtan)\b|"
     r"\bdo\s+not\s+tell\s+anyone\b|\bdon'?t\s+tell\s+anyone\b|\bdont\s+tell\s+anyone\b|"
     r"\bkeep\s+(?:this|it)\s+(?:strictly\s+)?(?:confidential|secret)\b|\bkisi\s+ko\s+(?:bhi\s+)?(?:mat|na)\s+(?:batana|batayein|batao)\b)",
     re.IGNORECASE,
 )
 
-# 1e. Utility disconnection threat
+# 1e / Round 2 Item 3. Utility disconnection threat (OCR-wrap & split-phone-number safe)
 _UTILITY_DISCONNECT_RE = re.compile(
     r"\b(?:electricity|power|electric|bijli|gas|png|lpg|water|pani|mobile|sim|broadband|dth|postpaid|phone)\s*"
     r"(?:connection|supply|meter|service|line|number|account)?\b"
-    r"[^\n\r.!?]{0,60}\b(?:will\s+be\s+|shall\s+be\s+|going\s+to\s+be\s+|about\s+to\s+be\s+|is\s+scheduled\s+to\s+be\s+|aaj\s+(?:raat|shaam)\s+)?"
+    + _IN_SENT + r"{0,60}\b(?:(?:will|shall)\s+be\s+|going\s+to\s+be\s+|about\s+to\s+be\s+|is\s+scheduled\s+to\s+be\s+|aaj\s+(?:raat|shaam)\s+)?"
     r"(?:disconnected|cut\s+off|terminated|suspended|deactivated|switched\s+off|blocked|kat\s+jayega|kat\s+di\s+jayegi|band\s+ho\s+jayega)\b|"
     r"\b(?:disconnection|cut\s+off|suspension)\s+of\s+(?:your\s+|ur\s+)?(?:electricity|power|gas|water|mobile|sim|broadband)\b",
     re.IGNORECASE,
@@ -567,25 +651,25 @@ _UTILITY_TIME_OR_BILL_RE = re.compile(
     re.IGNORECASE,
 )
 _UTILITY_CONTACT_RE = re.compile(
-    r"\b(?:contact|call|whatsapp|message|reach|dial|sampark)\b[^\n\r.!?]{0,55}"
+    r"\b(?:contact|call|whatsapp|message|reach|dial|sampark)\b" + _IN_SENT + r"{0,55}"
     r"\b(?:(?:our\s+|electricity\s+|billing\s+|gas\s+|water\s+)?(?:officer|executive|helpline|agent|desk|number)|"
-    r"immediately|urgent(?:ly)?|turant|abhi|\+?\d[\d\s-]{8,14}\d)\b|"
-    r"(?:\+91[\s-]?)?(?:[6-9]\d{4}[\s-]?\d{5}|99999[\s-]?\d{5})\b",
+    r"immediately|urgent(?:ly)?|turant|abhi|\+?\d[\d\s-]{8,16}\d)\b|"
+    r"(?:\+91[\s-]+)?(?:[6-9]\d{4}[\s-]+\d{5}|99999[\s-]+\d{5}|[6-9]\d{9})\b",
     re.IGNORECASE,
 )
 
 # 1f. Delivery / parcel fee scam
 _PARCEL_ISSUE_RE = re.compile(
     r"\b(?:parcel|package|courier|shipment|consignment|delivery|india\s*post|speed\s*post|dhl|fedex|bluedart|dtdc|delhivery)\b"
-    r"[^\n\r.!?]{0,70}\b(?:could\s+not\s+be\s+delivered|cannot\s+be\s+delivered|cant\s+be\s+delivered|"
+    + _IN_SENT + r"{0,70}\b(?:could\s+not\s+be\s+delivered|cannot\s+be\s+delivered|cant\s+be\s+delivered|"
     r"undelivered|delivery\s+(?:failed|attempted|pending|on\s+hold)|held(?:\s+at|\s+by|\s+in)?|on\s+hold|"
     r"incomplete\s+address|missing\s+address|incorrect\s+address|address\s+(?:incomplete|missing|invalid|issue)|"
     r"returned\s+to\s+sender|stuck|ruka\s+hua|deliver\s+nahi)\b|"
-    r"\b(?:incomplete\s+address|undelivered|failed\s+delivery)\b[^\n\r.!?]{0,50}\b(?:parcel|package|courier|shipment|consignment)\b",
+    r"\b(?:incomplete\s+address|undelivered|failed\s+delivery)\b" + _IN_SENT + r"{0,50}\b(?:parcel|package|courier|shipment|consignment)\b",
     re.IGNORECASE,
 )
 _PARCEL_FEE_RE = re.compile(
-    r"\b(?:pay|deposit|clear|settle|bharo|bhugtan)\b[^\n\r.!?]{0,45}"
+    r"\b(?:pay|deposit|clear|settle|bharo|bhugtan)\b" + _IN_SENT + r"{0,45}"
     r"\b(?:(?:₹|rs\.?|inr)\s?\d|redelivery\s+(?:fee|charges?)|re[\s-]?delivery\s+(?:fee|charges?)|"
     r"delivery\s+(?:fee|charges?)|customs\s+(?:fee|duty|charges?)|clearance\s+(?:fee|charges?)|"
     r"small\s+fee|nominal\s+fee|handling\s+(?:fee|charges?)|warehouse\s+(?:fee|charges?)|address\s+update\s+fee)\b|"
@@ -598,14 +682,17 @@ _PARCEL_DEADLINE_RE = re.compile(
     re.IGNORECASE,
 )
 
-# 1g. Investment scam
+# 1g / Round 2 Item 4. Investment scam (multipliers, recurring profit claims, bare-number deposits)
 _INV_RETURNS_RE = re.compile(
     r"\b(?:guaranteed|assured|fixed|100%\s+safe|risk[\s-]?free|sure[\s-]?shot|pakka)\s+"
     r"(?:\d+%?\s+)?(?:returns?|profits?|income|gains?|payouts?|munafa)\b|"
     r"\b(?:1\d{2}|[2-9]\d{2,})\s*%\s*(?:returns?|profits?|gains?|roi|in\s+\d+\s*(?:days?|weeks?|months?))\b|"
     r"\b(?:returns?|profits?|gains?)\s+(?:of\s+)?(?:1\d{2}|[2-9]\d{2,})\s*%\b|"
-    r"\b(?:double|triple|multiply|2x|3x|5x|10x)\s+(?:your\s+|ur\s+)?(?:money|investment|capital|paise|paisa)\b|"
-    r"\bpaise\s+(?:double|doguna|duguna)\b",
+    r"\b(?:double|triple|quadruple|multiply|\d+(?:\.\d+)?\s*x)\s+(?:your\s+|ur\s+)?(?:money|investment|capital|paise|paisa|returns?|profits?|gains?|income|payouts?|roi)(?:\s+(?:every|per|a|in)\s+(?:day|week|month|\d+\s*(?:days?|weeks?|months?)))?\b|"
+    r"\b(?:daily|weekly|monthly|every\s+(?:day|week|month))\s+(?:\d+%?\s+)?(?:profits?|returns?|gains?|payouts?)\b|"
+    r"\b(?:returns?|profits?|gains?)\s+(?:every|per)\s+(?:day|week)\b|"
+    r"\bpaise\s+(?:double|doguna|duguna)\b|"
+    r"\b(?:har\s+(?:hafte|din|week)|roz(?:ana)?)\s+(?:\d+x\s+|double\s+)?(?:profit|return|munafa)\b",
     re.IGNORECASE,
 )
 _INV_VIP_GROUP_RE = re.compile(
@@ -617,11 +704,11 @@ _INV_VIP_GROUP_RE = re.compile(
     re.IGNORECASE,
 )
 _INV_DEPOSIT_RE = re.compile(
-    r"\b(?:deposit\s+(?:a\s+)?(?:minimum\s+of\s+)?(?:₹|rs\.?|inr|\$)\s?\d|"
-    r"minimum\s+(?:deposit|investment|capital)\s*(?:of|:)?\s*(?:₹|rs\.?|inr|\$)?\s*\d|"
-    r"min\.?\s+deposit\s*(?:of|:)?\s*(?:₹|rs\.?|inr|\$)?\s*\d|"
-    r"(?:invest|start\s+with|add\s+funds?|recharge|jama\s+(?:karo|karein))\s+(?:minimum\s+|just\s+|only\s+)?(?:₹|rs\.?|inr|\$)\s?\d|"
-    r"deposit\b[^\n\r.!?]{0,40}\bon\s+(?:our|the)\s+(?:app|platform|portal|website)\b)",
+    r"\b(?:deposit|invest|start\s+with|add\s+funds?\s+of|recharge|jama\s+(?:karo|karein))\s+"
+    r"(?:a\s+|just\s+|only\s+|minimum\s+(?:of\s+)?)?(?:(?:₹|rs\.?|inr|\$)\s*)?\d[\d,]*\b|"
+    r"(?:₹|rs\.?|inr)\s?\d[\d,]*\s+(?:rupaye\s+)?(?:jama|deposit|invest)\s+(?:karo|karein|kijiye|karna)\b|"
+    r"\b(?:minimum|min\.?)\s+(?:deposit|investment|capital)\s*(?:of|:)?\s*(?:(?:₹|rs\.?|inr|\$)\s*)?\d[\d,]*\b|"
+    r"\bdeposit\b" + _IN_SENT + r"{0,40}\bon\s+(?:our|the)\s+(?:app|platform|portal|website)\b",
     re.IGNORECASE,
 )
 _INV_WITHDRAWAL_RE = re.compile(
@@ -636,7 +723,7 @@ _INV_SCARCITY_RE = re.compile(
 
 # 1h. Task / part-time job scam (5 independent cues)
 _TASK_LIKE_RATE_RE = re.compile(
-    r"\b(?:like|subscribe|rate|review|comment|follow|watch)\b[^\n\r.!?]{0,40}"
+    r"\b(?:like|subscribe|rate|review|comment|follow|watch)\b" + _IN_SENT + r"{0,40}"
     r"\b(?:youtube|videos?|products?|reels?|posts?|movies?|hotels?|apps?|google\s+maps|restaurants?|instagram|amazon|flipkart|channels?)\b|"
     r"\b(?:simple|easy|daily|online|prepaid)\s+(?:tasks?|assignments?)\b|"
     r"\btask[\s-]?based\s+(?:work|job|earning|income)\b|"
@@ -644,7 +731,7 @@ _TASK_LIKE_RATE_RE = re.compile(
     re.IGNORECASE,
 )
 _TASK_DAILY_EARN_RE = re.compile(
-    r"\b(?:earn|make|get|kamao|kamayein|kamai)\b[^\n\r.!?]{0,35}"
+    r"\b(?:earn|make|get|kamao|kamayein|kamai)\b" + _IN_SENT + r"{0,35}"
     r"(?:(?:₹|rs\.?|inr)\s?[\d,]+(?:\s*(?:to|[-–—])\s*(?:₹|rs\.?|inr)?\s*[\d,]+)?\s*(?:per\s+day|a\s+day|/day|daily|roz|rozana)|"
     r"daily\s+(?:₹|rs\.?|inr)\s?[\d,]+)\b|"
     r"(?:₹|rs\.?|inr)\s?[\d,]+\s*(?:to|[-–—])\s*(?:₹|rs\.?|inr)?\s*[\d,]+\s*(?:per\s+day|a\s+day|/day|daily|roz|rozana)\b|"
@@ -658,7 +745,7 @@ _TASK_NO_EXP_RE = re.compile(
     re.IGNORECASE,
 )
 _TASK_FIRST_PAID_RE = re.compile(
-    r"\b(?:first|1st|trial|demo|sample)\s+task\b[^\n\r.!?]{0,55}"
+    r"\b(?:first|1st|trial|demo|sample)\s+task\b" + _IN_SENT + r"{0,55}"
     r"\b(?:free|paid|instant(?:ly)?|(?:₹|rs\.?|inr)\s?\d|payout|bonus|mil\s+jayega|turant)\b|"
     r"\b(?:get|receive|earn)\s+(?:₹|rs\.?|inr)\s?\d[\d,]*\s*(?:instant(?:ly)?|immediately|right\s+away|turant)\b|"
     r"\b(?:instant|same[\s-]?day)\s+(?:payout|payment|settlement|transfer|credit)\b",
@@ -669,20 +756,27 @@ _TASK_CHAT_RE = re.compile(
     re.IGNORECASE,
 )
 
-# 1i. Lottery / prize scam
+# 1i / Round 2 Item 2. Lottery / prize / scholarship / grant fee scam
 _LOTTERY_WON_RE = re.compile(
     r"\b(?:you\s+(?:have\s+)?won|(?:your\s+)?(?:mobile\s+number|sim|phone|email|account|id)\s+(?:has\s+)?won|"
     r"lucky\s+draw|lottery\s+(?:winner|prize|won)|bumper\s+(?:prize|draw|lottery)|jackpot|"
-    r"kbc\s+(?:lottery|winner|prize)|claim\s+your\s+(?:prize|winnings|lottery|reward)|"
-    r"won\s+(?:₹|rs\.?|inr|\$)\s?[\d,]+|jeeta\s+hai|jeet\s+gaye|inaam|inam)\b",
+    r"kbc\s+(?:lottery|winner|prize)|claim\s+your\s+(?:prize|winnings|lottery|reward|scholarship|grant|award|subsidy)|"
+    r"won\s+(?:₹|rs\.?|inr|\$)\s?[\d,]+|jeeta\s+hai|jeet\s+gaye|inaam|inam|"
+    r"(?:you\s+(?:are|have\s+been)\s+)?(?:selected|shortlisted|chosen|approved|eligible|nominated|qualified)\s+(?:for|to\s+receive)\s+(?:a\s+|an\s+|the\s+)?(?:[\w-]+\s+){0,4}?(?:scholarship|grant|fellowship|prize|award|subsidy|cash\s+award)|"
+    r"(?:awarded|sanctioned)\s+(?:a\s+|an\s+|the\s+)?(?:[\w-]+\s+){0,4}?(?:scholarship|grant|prize|award|subsidy)|"
+    r"(?:scholarship|grant|subsidy|chhatravritti)\s+(?:ke\s+liye\s+)?(?:select|chune|approve|sanction))\b",
     re.IGNORECASE,
 )
-_LOTTERY_DEMAND_RE = re.compile(
-    r"\b(?:pay|deposit|send|transfer|bharo|jama)\b[^\n\r.!?]{0,45}"
-    r"\b(?:(?:₹|rs\.?|inr)\s?\d|processing|tax|gst|registration|delivery|clearance|release|verification)\s*(?:fee|fees|charges?|amount|tax)?\b|"
-    r"\b(?:processing|tax|gst|clearance|release)\s+(?:fee|fees|charges?)\b|"
-    r"\b(?:send|share|provide|submit|forward|bhejo|bhejein)\b[^\n\r.!?]{0,60}"
-    r"\b(?:aadhaar|aadhar|pan\s*(?:card|number)?|bank\s*(?:details|account|a/c)|ifsc|account\s+number|id\s+proof|kyc\s+details)\b",
+_LOTTERY_FEE_DEMAND_RE = re.compile(
+    r"\b(?:pay|deposit|send|transfer|submit|bharo|jama)\b" + _IN_SENT + r"{0,50}"
+    r"\b(?:(?:₹|rs\.?|inr)\s?\d|processing|registration|release|claim|tax|gst|delivery|clearance|verification|disbursement|handling)\s*(?:fee|fees|charges?|amount|tax)?\b|"
+    r"\b(?:processing|registration|release|claim|tax|gst|clearance|verification|disbursement)\s+(?:fee|fees|charges?)\b",
+    re.IGNORECASE,
+)
+_LOTTERY_ID_DEMAND_RE = re.compile(
+    r"\b(?:send|share|provide|submit|forward|upload|give|enter|reply\s+with|whatsapp|bhejo|bhejein|batao|batayein|dijiye)\b" + _IN_SENT + r"{0,60}"
+    r"\b(?:aadhaar|aadhar|pan\s*(?:card|number)?|bank\s*(?:details|account|a/c|passbook)|ifsc|account\s+number|id\s+proof|kyc\s+details|card\s+details)\b|"
+    r"\b(?:aadhaar|aadhar|pan\s*card|bank\s*(?:details|account)|account\s+number|card\s+details)\b" + _IN_SENT + r"{0,30}\b(?:bhejo|bhejein|share\s+karo|send\s+karo|batao|batayein|dijiye)\b",
     re.IGNORECASE,
 )
 
@@ -696,12 +790,12 @@ _LOAN_EXTORTION_SHAME_RE = re.compile(
     r"\b(?:call|message|harass|inform|shame|defame)\s+(?:all\s+(?:your\s+|ur\s+)?)?"
     r"(?:relatives?|family\s+members?|colleagues?|office\s+contacts?|contact\s+list|rishtedaro)\b|"
     r"\bmorphed\s+(?:photos?|pictures?|images?)\b|"
-    r"\b(?:tumhari|aapki|teri)\s+(?:photos?|pics?|contacts?)\b[^\n\r.!?]{0,40}\b(?:relatives?|rishtedaro|family|contacts?|colleagues?)\s+ko\s+bhej\b",
+    r"\b(?:tumhari|aapki|teri)\s+(?:photos?|pics?|contacts?)\b" + _IN_SENT + r"{0,40}\b(?:relatives?|rishtedaro|family|contacts?|colleagues?)\s+ko\s+bhej\b",
     re.IGNORECASE,
 )
 _LOAN_OVERDUE_RE = re.compile(
     r"\b(?:instant\s+loan|loan\s+(?:app|amount|of\s+(?:₹|rs\.?|inr))|overdue\s+loan|"
-    r"loan\b[^\n\r.!?]{0,35}\b(?:overdue|due|unpaid|default))\b",
+    r"loan\b" + _IN_SENT + r"{0,35}\b(?:overdue|due|unpaid|default))\b",
     re.IGNORECASE,
 )
 _LOAN_REPAY_AMOUNT_RE = re.compile(
@@ -715,7 +809,7 @@ _LOAN_ORIG_AMOUNT_RE = re.compile(
 
 # 1l. Gift-card / boss-impersonation request
 _GIFT_CARD_RE = re.compile(
-    r"\b(?:buy|purchase|get|send|pick\s+up|arrange|kharid(?:o|na|ein)?)\b[^\n\r.!?]{0,40}"
+    r"\b(?:buy|purchase|get|send|pick\s+up|arrange|kharid(?:o|na|ein)?)\b" + _IN_SENT + r"{0,40}"
     r"\b(?:gift\s*cards?|vouchers?|itunes\s+cards?|amazon\s+(?:gift\s*)?cards?|google\s+play\s+cards?|apple\s+(?:gift\s*)?cards?)\b|"
     r"\b\d+\s+(?:amazon\s+|apple\s+|google\s+play\s+|itunes\s+)?gift\s*cards?\b",
     re.IGNORECASE,
@@ -790,11 +884,9 @@ def extract_named_companies(text: str) -> list[str]:
     """Find corporate entities and named employers in text (excluding URL hosts/emails)."""
     if not text:
         return []
-    # Strip URLs and emails so hostnames/handles aren't mistaken for named employers
     text_no_urls = re.sub(r"https?://\S+|www\.\S+|\b[A-Za-z0-9._%+-]+@\S+", " ", text)
     detected = []
 
-    # Known company patterns
     known_patterns = [
         (r"\b(?:tcs|tata\s+consultancy(?:\s+services)?)\b", "tcs"),
         (r"\binfosys\b", "infosys"),
@@ -817,7 +909,6 @@ def extract_named_companies(text: str) -> list[str]:
         if re.search(pattern, text_no_urls, re.IGNORECASE):
             detected.append(canonical)
 
-    # General corporate suffixes: e.g. "Acme Technologies Pvt Ltd", "Wayne Corp"
     general_patterns = [
         r"\b([A-Z][a-zA-Z0-9&.\s]{1,30}?)\s+(?:Limited|Ltd|Corporation|Corp|Technologies|Pvt(?:\s+Ltd)?|Private\s+Limited|Inc)\b",
         r"\b(?:at|with|from|joining)\s+([A-Z][a-zA-Z0-9&.\s]{1,25}(?:Ltd|Limited|Corp|Corporation|Inc|Technologies|Pvt|Private))\b",
@@ -908,13 +999,11 @@ def does_domain_correspond_to_company(reg_domain: str, domain_label: str, compan
 
     company_lower = company.lower()
 
-    # 1. Known official domains check
     for comp_key, official_domains in COMPANY_OFFICIAL_DOMAINS.items():
         if comp_key == company_lower or comp_key in company_lower or company_lower in comp_key:
             if reg_domain in official_domains:
                 return True
 
-    # 2. Token match between company name and domain label
     comp_tokens = [t for t in re.split(r"[\s&.-]+", company_lower) if t and t not in (
         "ltd", "limited", "corp", "corporation", "inc", "pvt", "private", "technologies", "tech", "solutions"
     )]
@@ -982,7 +1071,6 @@ def _build_match(
     rule_id = re.sub(r"[^a-z0-9]+", "_", rule_name.lower()).strip("_")
     merged_spans = merge_rule_spans(raw_spans)
     primary_text = text[merged_spans[0]["start"]:merged_spans[0]["end"]]
-    # Ensure every returned span satisfies text[start:end] == matched_text
     exact_spans = [
         sp for sp in merged_spans
         if text[sp["start"]:sp["end"]] == primary_text
@@ -1010,7 +1098,7 @@ def _build_match(
 
 
 def _evaluate_compositional_rules(text: str, is_transactional_safe: bool) -> list[dict]:
-    """Evaluate multi-signal non-job scam rules (items 1c-1i, 1k-1l, invoice phishing)."""
+    """Evaluate multi-signal non-job scam rules (items 1c-1i, 1k-1l, invoice phishing, Round 2 items 2-4)."""
     if is_transactional_safe:
         return []
 
@@ -1052,7 +1140,7 @@ def _evaluate_compositional_rules(text: str, is_transactional_safe: bool) -> lis
             is_critical=False,
         ))
 
-    # 1e. Utility disconnection threat: utility disconnect tonight/today + personal number/officer -> HIGH (NOT critical)
+    # 1e / Round 2 Item 3. Utility disconnection threat: disconnection + deadline + contact/phone -> HIGH (NOT critical)
     m_util = _UTILITY_DISCONNECT_RE.search(text)
     m_util_time = _UTILITY_TIME_OR_BILL_RE.search(text)
     m_util_contact = _UTILITY_CONTACT_RE.search(text)
@@ -1075,7 +1163,7 @@ def _evaluate_compositional_rules(text: str, is_transactional_safe: bool) -> lis
                 is_critical=False,
             ))
 
-    # 1g. Investment scam: guaranteed/inflated returns + deposit -> CRITICAL, else HIGH
+    # 1g / Round 2 Item 4. Investment scam: guaranteed/inflated/multiplier/recurring returns + deposit -> CRITICAL, else HIGH
     m_inv_ret = _INV_RETURNS_RE.search(text)
     m_inv_vip = _INV_VIP_GROUP_RE.search(text)
     m_inv_dep = _INV_DEPOSIT_RE.search(text)
@@ -1117,15 +1205,23 @@ def _evaluate_compositional_rules(text: str, is_transactional_safe: bool) -> lis
             is_critical=False,
         ))
 
-    # 1i. Lottery / prize scam: won prize/lucky draw + fee or Aadhaar/bank details -> CRITICAL
+    # 1i / Round 2 Item 2. Lottery / prize / scholarship / grant fee scam -> CRITICAL
     m_lot_won = _LOTTERY_WON_RE.search(text)
-    m_lot_dem = _LOTTERY_DEMAND_RE.search(text)
-    if m_lot_won and m_lot_dem and not _is_fee_negated(text, m_lot_dem.start(), m_lot_dem.end()):
-        comp_matches.append(_build_match(
-            text, "Lottery or prize scam", "lottery", 35,
-            [{"start": m_lot_won.start(), "end": m_lot_won.end()}],
-            is_critical=True,
-        ))
+    if m_lot_won:
+        has_valid_fee = any(
+            not _is_fee_negated(text, m.start(), m.end())
+            for m in _LOTTERY_FEE_DEMAND_RE.finditer(text)
+        )
+        has_valid_id = any(
+            not _is_credential_warning_sentence(text, m.start(), m.end())
+            for m in _LOTTERY_ID_DEMAND_RE.finditer(text)
+        )
+        if has_valid_fee or has_valid_id:
+            comp_matches.append(_build_match(
+                text, "Lottery, prize, or scholarship scam", "lottery", 35,
+                [{"start": m_lot_won.start(), "end": m_lot_won.end()}],
+                is_critical=True,
+            ))
 
     # 1k. Loan-app extortion: shaming threat to send photos/contacts OR overdue loan with inflated repayment -> CRITICAL
     m_loan_shame = _LOAN_EXTORTION_SHAME_RE.search(text)
@@ -1182,7 +1278,7 @@ def _evaluate_compositional_rules(text: str, is_transactional_safe: bool) -> lis
 
 
 def get_rule_analysis(text: str) -> dict:
-    """Return matched rule evidence, categories, and a bounded heuristic score."""
+    """Return matched rule evidence, categories, highlight-only link spans, and a bounded heuristic score."""
     text = text or ""
     matches = []
     categories = set()
@@ -1205,13 +1301,14 @@ def get_rule_analysis(text: str) -> dict:
         if rule.get("requires_job_context") and not job_ctx:
             continue
 
-        # Transactional false-positive guard: suppresses incidental hits on verified benign OTP/delivery/KYC reminders
+        # Transactional false-positive guard: suppresses incidental hits on verified benign messages
         if is_transactional_safe and rule_name in {
             "Urgency or threat",
             "Credential or KYC request",
             "Impersonation indicators",
             "Unexpected payment request",
             "Suspicious communication channel",
+            "Sensitive ID / bank details requested",
         }:
             continue
 
@@ -1251,7 +1348,6 @@ def get_rule_analysis(text: str) -> dict:
                     continue
                 if rule.get("fee_guard") and _is_fee_negated(text, m.start(), m.end()):
                     continue
-                # Avoid matching 9-digit remote support codes under PIN/OTP harvesting
                 if rule_name == "PIN, OTP, or password harvesting":
                     prefix_window = text[max(0, m.start() - 15) : m.end()]
                     if re.search(r"\b9[\s-]?digit\b", prefix_window, re.IGNORECASE):
@@ -1270,17 +1366,12 @@ def get_rule_analysis(text: str) -> dict:
             matches.append(match_obj)
             categories.add(effective_category)
 
-    # Evaluate multi-signal compositional rules (1c-1i, 1k-1l, invoice phishing)
+    # Evaluate multi-signal compositional rules
     for comp_match in _evaluate_compositional_rules(text, is_transactional_safe):
         matches.append(comp_match)
         categories.add(comp_match["category"])
 
-    # Contact-Domain Mismatch Indicator:
-    # When text names a company AND contains an email address or link whose registrable domain
-    # does not correspond to that company, add flag: "Contact domain does not match the named company: <domain>"
-    # Must fire when legitimate recruitment guard is on or off; suppressed ONLY for genuine
-    # institutional campus placement emails (.edu/.ac.in) or clean corporate abbreviation emails
-    # with zero fraud signals.
+    # Contact-Domain Mismatch Indicator
     named_companies = extract_named_companies(text)
     if named_companies and not is_transactional_safe:
         contacts = extract_contacts(text)
@@ -1291,14 +1382,12 @@ def get_rule_analysis(text: str) -> dict:
             reg_domain = contact["reg_domain"]
             full_host = contact["full_host"]
 
-            # Exclude standard video meeting/conferencing links and standard profile links
             if contact["type"] == "link" and any(platform in full_host or platform in reg_domain for platform in EXCLUDED_LINK_DOMAINS):
                 continue
 
             if reg_domain in flagged_mismatch_domains:
                 continue
 
-            # Genuine institutional campus placement email (e.g. placements@college.edu.in) with no fee/fraud flags
             if institutional_placement and full_host.endswith(INSTITUTIONAL_DOMAIN_SUFFIXES):
                 continue
 
@@ -1307,7 +1396,6 @@ def get_rule_analysis(text: str) -> dict:
                 for comp in named_companies
             )
 
-            # Clean corporate abbreviation (e.g. 'acmetech.com' for 'Acme Technologies') when no fraud flags fired
             if not corresponds and not matches:
                 is_email_host = contact["type"] == "email" or any(
                     c["type"] == "email" and c["full_host"] == full_host for c in contacts
@@ -1377,7 +1465,6 @@ def get_rule_analysis(text: str) -> dict:
     ]
     recruitment_hits = {item["rule"] for item in recruitment_matches}
 
-    # Requirement 3: The 4+ signals floor (75) must only count signals with severity >= 20
     high_sev_recruitment_hits = {
         item["rule"] for item in recruitment_matches
         if item["severity"] >= 20
@@ -1390,10 +1477,14 @@ def get_rule_analysis(text: str) -> dict:
     elif len(recruitment_hits) >= 2:
         score = max(score, 45)
 
+    # Highlight-only link spans (separate from matches/flags; empty when no rule fired; zero score impact)
+    highlight_spans = extract_link_highlight_spans(text, matches)
+
     return {
         "rule_score": score,
         "categories": sorted(categories),
         "matches": matches,
+        "highlight_spans": highlight_spans,
         "rule_flags": [
             f"{item['rule']}: matched '{item['evidence']}'"
             for item in matches

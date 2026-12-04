@@ -12,7 +12,7 @@ SPECIFIC_CATEGORY_PRIORITY = {
     "Loan-App Extortion": 10,
     "Customer-Care / Remote-Access Scam": 9,
     "Gift-Card / Impersonation Scam": 8,
-    "Lottery / Prize Scam": 7,
+    "Lottery / Prize / Scholarship Scam": 7,
     "Investment Scam": 6,
     "Delivery / Parcel Fee Scam": 5,
     "Utility Disconnection Scam": 4,
@@ -125,6 +125,7 @@ def classify_threat(
         "Delivery or parcel fee scam",
         "Investment scam",
         "Lottery or prize scam",
+        "Lottery, prize, or scholarship scam",
         "Gift-card / boss-impersonation request",
         "Loan-app extortion",
     }
@@ -197,6 +198,11 @@ def classify_threat(
         has_upi_trick = "UPI collect-request / refund trick" in matched_rules
         has_authority_imp = "Authority impersonation" in matched_rules
         has_upfront_job_fee = "Upfront fee for a job" in matched_rules
+        has_lottery_scholarship = (
+            "Lottery, prize, or scholarship scam" in matched_rules
+            or "Lottery or prize scam" in matched_rules
+            or "Prize or reward bait" in matched_rules
+        )
 
         category_points: dict[str, int] = {}
         category_criteria: dict[str, list[str]] = {}
@@ -219,6 +225,13 @@ def classify_threat(
                     _add_points("UPI / Payment Fraud", pts, crit)
                 else:
                     _add_points("Phishing / Account Verification", pts, crit)
+            elif rname == "Sensitive ID / bank details requested":
+                if has_lottery_scholarship:
+                    _add_points("Lottery / Prize / Scholarship Scam", pts, crit)
+                elif has_upi_trick:
+                    _add_points("UPI / Payment Fraud", pts, crit)
+                else:
+                    _add_points("Phishing / Account Verification", pts, crit)
             elif rname == "UPI collect-request / refund trick":
                 _add_points("UPI / Payment Fraud", pts, crit)
             elif rname == "Authority impersonation":
@@ -237,8 +250,8 @@ def classify_threat(
                 _add_points("Investment Scam", pts, crit)
             elif rname == "Task / part-time job scam":
                 _add_points("Task / Part-Time Job Scam", pts, crit)
-            elif rname in ("Lottery or prize scam", "Prize or reward bait"):
-                _add_points("Lottery / Prize Scam", pts, crit)
+            elif rname in ("Lottery, prize, or scholarship scam", "Lottery or prize scam", "Prize or reward bait"):
+                _add_points("Lottery / Prize / Scholarship Scam", pts, crit)
             elif rname == "Remote-access / customer-care scam":
                 _add_points("Customer-Care / Remote-Access Scam", pts, crit)
             elif rname == "Loan-app extortion":

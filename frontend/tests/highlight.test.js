@@ -142,3 +142,51 @@ test('Zero-length and out-of-range spans are skipped with no empty highlight ele
   assert.equal(html.includes('<mark></mark>'), false);
   assert.equal(html.includes('style=""'), false);
 });
+
+test('Link highlightSpans render as cautionary cue without adding flags, and high-risk spans win on overlap', () => {
+  const text = 'Account will be blocked. Verify at parivahan-echallan.xyz/pay.';
+  const matches = [
+    { rule: 'Account-block phishing', spans: [{ start: 0, end: 23 }], severity: 35, severity_label: 'CRITICAL' },
+  ];
+  const highlightSpans = [
+    { start: 35, end: 61 }, // 'parivahan-echallan.xyz/pay' (no trailing period)
+  ];
+
+  const html = ReactDOMServer.renderToStaticMarkup(
+    React.createElement(HighlightedText, { text, matches, highlightSpans })
+  );
+
+  const marks = extractMarks(html);
+  assert.deepEqual(marks, ['Account will be blocked', 'parivahan-echallan.xyz/pay']);
+
+  // High-risk phrase uses red background (#fee2e2)
+  const blockIdx = html.indexOf('>Account will be blocked</mark>');
+  assert.equal(html.slice(blockIdx - 300, blockIdx).includes('#fee2e2'), true);
+
+  // Standalone link uses cautionary orange background (#ffedd5)
+  const linkIdx = html.indexOf('>parivahan-echallan.xyz/pay</mark>');
+  assert.equal(html.slice(linkIdx - 300, linkIdx).includes('#ffedd5'), true);
+
+  // When a link span overlaps a high-risk span, high-risk red styling wins
+  const overlapText = 'Pay at http://evil.example/pay now';
+  const overlapMatches = [
+    { rule: 'Account-block phishing', spans: [{ start: 0, end: 30 }], severity: 35, severity_label: 'CRITICAL' },
+  ];
+  const overlapLinks = [{ start: 7, end: 30 }];
+  const overlapHtml = ReactDOMServer.renderToStaticMarkup(
+    React.createElement(HighlightedText, { text: overlapText, matches: overlapMatches, highlightSpans: overlapLinks })
+  );
+  assert.deepEqual(extractMarks(overlapHtml), ['Pay at http://evil.example/pay']);
+  const ovIdx = overlapHtml.indexOf('>Pay at http://evil.example/pay</mark>');
+  assert.equal(overlapHtml.slice(ovIdx - 300, ovIdx).includes('#fee2e2'), true);
+
+  // No flags and empty highlightSpans -> zero highlights
+  const cleanHtml = ReactDOMServer.renderToStaticMarkup(
+    React.createElement(HighlightedText, {
+      text: 'Your Amazon package will arrive today by 8 PM. Track it at amazon.in.',
+      matches: [],
+      highlightSpans: [],
+    })
+  );
+  assert.equal(cleanHtml.includes('<mark'), false);
+});

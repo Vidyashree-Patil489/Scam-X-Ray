@@ -165,7 +165,7 @@ class TestNonJobScamDetection(unittest.TestCase):
             "E2": "Fake Job Posting",
             "E3": "Phishing / Account Verification",
             "E4": "Gift-Card / Impersonation Scam",
-            "T1": "Lottery / Prize Scam",
+            "T1": "Lottery / Prize / Scholarship Scam",
             "T2": "Customer-Care / Remote-Access Scam",
             "T3": "Loan-App Extortion",
         }
@@ -296,7 +296,7 @@ class TestNonJobScamDetection(unittest.TestCase):
         res = get_rule_analysis(combined)
         self._assert_all_spans_exact(combined, res["matches"])
         cat = classify_threat(combined, "", res["matches"], res["categories"], {}, 0, res["rule_score"])
-        self.assertEqual(cat["scam_category"], "Lottery / Prize Scam")
+        self.assertEqual(cat["scam_category"], "Lottery / Prize / Scholarship Scam")
 
     # =========================================================================
     # 6. JOB-SCAM REGRESSION WITH HIGHLIGHT SPANS

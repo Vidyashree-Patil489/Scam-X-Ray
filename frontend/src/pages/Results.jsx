@@ -410,7 +410,7 @@ function RiskRadar({ axes = [] }) {
   );
 }
 
-export function HighlightedText({ text, flags, matches }) {
+export function HighlightedText({ text, flags, matches, highlightSpans }) {
   const [activeHighlight, setActiveHighlight] = useState(null);
 
   const textStr = String(text ?? '');
@@ -468,6 +468,33 @@ export function HighlightedText({ text, flags, matches }) {
           end: span.end,
           flagNames: [flagName],
           isHighRisk: isHigh,
+        });
+      }
+    }
+  }
+
+  if (Array.isArray(highlightSpans) && highlightSpans.length > 0) {
+    for (const span of highlightSpans) {
+      if (
+        span &&
+        typeof span.start === 'number' &&
+        typeof span.end === 'number' &&
+        Number.isInteger(span.start) &&
+        Number.isInteger(span.end) &&
+        span.start >= 0 &&
+        span.start < textLen &&
+        span.end > span.start &&
+        span.end <= textLen
+      ) {
+        const sliceText = chars.slice(span.start, span.end).join('');
+        if (!sliceText) {
+          continue;
+        }
+        rawSpans.push({
+          start: span.start,
+          end: span.end,
+          flagNames: ['Link'],
+          isHighRisk: false,
         });
       }
     }
@@ -2091,7 +2118,7 @@ export default function Results() {
             </span>
           </div>
 
-          <HighlightedText text={jobText} flags={flags} matches={result.matches} />
+          <HighlightedText text={jobText} flags={flags} matches={result.matches} highlightSpans={result.highlight_spans} />
         </Panel>
       ) : urlAnalyzed ? (
         <Panel title="🔎 Analyzed URL Target">

@@ -149,8 +149,8 @@ SCAM_TYPE_VARIANTS = {
         },
     },
     "lottery_prize_scam": {
-        "expected_rule": "Lottery or prize scam",
-        "expected_category": "Lottery / Prize Scam",
+        "expected_rule": "Lottery, prize, or scholarship scam",
+        "expected_category": "Lottery / Prize / Scholarship Scam",
         "variants": {
             "paraphrase": (
                 "Big news! You have won Rs 10,00,000 in the Bumper Lottery! Pay Rs 3,000 GST "
