@@ -4,6 +4,17 @@ Multi-layer threat intelligence and scam detection platform for digital messages
 
 ScamXRay is designed for students, job seekers, and everyday users to inspect suspicious recruitment notices, employment offers, unexpected messages, links, and screenshots before engaging or sharing sensitive information. It combines deterministic pattern matching, a machine learning classifier, URL infrastructure verification, and generative AI explanations into a unified analysis pipeline.
 
+## Team Members & Contributions
+
+ScamXRay core platform (multi-layer backend, React/OCR frontend, deployment) was built by Vidyashree Patil. Feature extensions (new scam category, URL security extensions, frontend accessibility pass) and CCA Software Engineering deliverables were authored by teammates as tracked in the commit history, PRs, and project board.
+
+| Name | CCA Deliverables | Feature / Code Ownership |
+| :--- | :--- | :--- |
+| **Vidyashree Patil** (`@Vidyashree-Patil489`) | Repo setup, architecture diagram, PR reviews & merges, live demo | Core ScamXRay platform (backend, frontend, deployment) |
+| **V Sanjana** | Requirements, process model, ethics & professional checklist | New scam category (rules, classifier, tests) |
+| **Riya Raj** | Project board, WBS, Gantt chart, risk register, final report assembly | URL security extensions & regression tests |
+| **Preeksha Kumari** | DFD Levels 0/1/2, data dictionary, UML sequence diagram, slides | Frontend accessibility pass & tests |
+
 ## Features
 
 ### Multi-Layer Scam Detection
