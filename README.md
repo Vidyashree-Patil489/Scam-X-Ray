@@ -4,17 +4,6 @@ Multi-layer threat intelligence and scam detection platform for digital messages
 
 ScamXRay is designed for students, job seekers, and everyday users to inspect suspicious recruitment notices, employment offers, unexpected messages, links, and screenshots before engaging or sharing sensitive information. It combines deterministic pattern matching, a machine learning classifier, URL infrastructure verification, and generative AI explanations into a unified analysis pipeline.
 
-## Team Members & Contributions
-
-ScamXRay core platform (multi-layer backend, React/OCR frontend, deployment) was built by Vidyashree Patil. Feature extensions (new scam category, URL security extensions, frontend accessibility pass) and CCA Software Engineering deliverables were authored by teammates as tracked in the commit history, PRs, and project board.
-
-| Name | CCA Deliverables | Feature / Code Ownership |
-| :--- | :--- | :--- |
-| **Vidyashree Patil** (`@Vidyashree-Patil489`) | Repo setup, architecture diagram, PR reviews & merges, live demo | Core ScamXRay platform (backend, frontend, deployment) |
-| **V Sanjana** | Requirements, process model, ethics & professional checklist | New scam category (rules, classifier, tests) |
-| **Riya Raj** | Project board, WBS, Gantt chart, risk register, final report assembly | URL security extensions & regression tests |
-| **Preeksha Kumari** | DFD Levels 0/1/2, data dictionary, UML sequence diagram, slides | Frontend accessibility pass & tests |
-
 ## Features
 
 ### Multi-Layer Scam Detection
@@ -27,7 +16,7 @@ ScamXRay analyzes input across three distinct channels:
 
 For text and OCR inputs, ScamXRay evaluates content through three detection layers:
 
-1. **Heuristic Rule Engine**: Deterministic pattern and multi-signal rules covering both recruitment scams (job-context-gated upfront fees, unrealistic salaries, WhatsApp/Telegram CV solicitation, withheld interview venues, contact-domain mismatches) and non-job scams (PIN/OTP/password harvesting with warning negation guards, UPI collect-request/refund tricks, account-block and invoice phishing, authority impersonation / "digital arrest" with separate secrecy demands, utility disconnection threats, delivery/parcel fee lures, investment scams, task/part-time job scams, lottery/prize fees, remote-access customer-care scams, loan-app extortion, and gift-card impersonation), paired with legitimate recruitment and transactional false-positive guards.
+1. **Heuristic Rule Engine**: Deterministic pattern and multi-signal rules covering both recruitment scams (job-context-gated upfront fees, unrealistic salaries, WhatsApp/Telegram CV solicitation, withheld interview venues, contact-domain mismatches) and non-job scams (PIN/OTP/password harvesting with warning negation guards, sensitive ID / bank details requests, UPI collect-request/refund tricks, account-block and invoice phishing, authority impersonation / "digital arrest" with separate secrecy demands, utility disconnection threats including OCR-wrapped SMS, delivery/parcel fee lures, investment & recurring-profit multiplier scams, scholarship/grant/prize scams, task/part-time job scams, lottery/prize fees, remote-access customer-care scams, loan-app extortion, and gift-card impersonation), paired with legitimate recruitment and transactional false-positive guards.
 2. **Machine Learning Classifier**: A TF-IDF vectorizer paired with a Logistic Regression classifier trained on recruitment fraud data to assess text probability patterns.
 3. **AI Threat Assessment**: An LLM call via the Groq API (`openai/gpt-oss-20b`) that reviews the text and detected flags to generate a plain-language summary and actionable safety advice. The model prompt explicitly restricts the LLM from making claims about visual elements (such as logos, stamps, or document styling) that plain text cannot verify.
 
@@ -41,14 +30,16 @@ For text and OCR analyses, ScamXRay calculates an overall composite risk score (
 
 If any layer is unavailable (for example, if the Groq API key is missing or encounters a rate limit), weights are automatically renormalized across the available layers.
 
-To prevent high-confidence deterministic indicators from being diluted by statistical or generative models, ScamXRay enforces an **Evidence Floor**:
-- When the Rule Engine score is 75 or higher (indicating multiple severe fraud indicators or direct payment demands), the composite score cannot fall below 75 and cannot fall below the Rule Engine score.
-- When an accompanying URL is analyzed alongside text, the overall risk score is at least the URL threat score (`max(composite_score, url_score)`).
+To prevent high-confidence signals from being diluted by averaging, ScamXRay enforces two safety floors:
+- **Evidence Floor**: When the Rule Engine score is 75 or higher (indicating multiple severe fraud indicators or direct payment demands), the composite score cannot fall below 75 and cannot fall below the Rule Engine score.
+- **AI/ML Agreement Floor**: When both AI (`>= 80`) and ML (`>= 60`) layers independently agree on high risk, the composite score is floored at 71 (`High`).
+- **Accompanying URL Override**: When an accompanying URL is analyzed alongside text, the overall risk score is at least the URL threat score (`max(composite_score, url_score)`).
 
 Risk scores map to four risk levels:
 - **Low**: 0 to 30
 - **Medium**: 31 to 70
 - **High**: 71 to 100
+- **Unknown**: Unverified URL-only scans where network checks failed, timed out, or targeted reserved/user-content hosts
 
 ### URL Analysis and Infrastructure Verification
 
@@ -85,7 +76,7 @@ The URL inspection pipeline evaluates indicators and infrastructure through:
 
 ### Risk Phrase Highlighting and Flag Detection
 
-The analysis response includes exact character offset spans (`[start, end]`) for each rule match. The frontend highlights these exact phrases within the original text and displays a categorized list of all identified threat flags.
+The analysis response separates `matches` (red-flag rules that drive `rule_score` and the threat verdict) from `highlight_spans` (exact merged character offset spans `[start, end]`, including extracted cautionary URL/link spans). The frontend highlights `highlight_spans` within the original text without altering the risk score and displays a categorized list of all identified threat flags.
 
 ### Security Awareness and Settings
 
@@ -103,14 +94,13 @@ The analysis response includes exact character offset spans (`[start, end]`) for
 
 ScamXRay provides synthetic media inspection to evaluate whether uploaded digital images and credential attachments are authentic photographs or synthetic media created by generative models.
 
-- **Inspection Model**: Powered by the Vision Transformer (ViT-Base, 86M parameters) classifier [`aaronkantrowitz/ai-human-generated-image-detection`](https://huggingface.co/aaronkantrowitz/ai-human-generated-image-detection) licensed under **Apache 2.0**.
-- **On-Demand Lazy Loading**: The model pipeline and weights (~343 MB safetensors) are loaded on the first image request and cached in memory. Text and URL threat analysis engines remain fully isolated and run immediately without loading image dependencies.
+- **Inspection Model**: Active `/analyze-image` inference uses [`abacusai/Smaug-AI-Image-Detector`](https://huggingface.co/abacusai/Smaug-AI-Image-Detector) (`backend/services/smaug_detector.py`), downloaded on demand via `huggingface_hub`. The repository also retains an earlier pluggable Vision Transformer (ViT-Base, 86M parameters) pipeline (`backend/services/image_detector.py`, defaulting to [`aaronkantrowitz/ai-human-generated-image-detection`](https://huggingface.co/aaronkantrowitz/ai-human-generated-image-detection), Apache 2.0) alongside comparative evaluation scripts across 5 pretrained Hugging Face detectors (`backend/eval_results/`).
+- **On-Demand Lazy Loading**: Model weights are downloaded/loaded on the first image request and cached in memory. Text and URL threat analysis engines remain fully isolated and run immediately without loading image dependencies.
 - **In-Memory Processing**: Uploaded images are evaluated entirely in memory. Uploads are never written to disk, and no user-supplied filenames are used in file paths.
-- **Input Constraints**: Accepts genuine JPEG, PNG, and WebP images verified at the byte level via Pillow. Rejects empty files, non-image files, and files exceeding 5 MB (`MAX_CONTENT_LENGTH`) or exceeding pixel count limits (with decompression-bomb protection kept enabled).
+- **Input Constraints**: Accepts genuine JPEG, PNG, and WebP images verified at the byte level via Pillow. Rejects empty files, non-image files, and files exceeding 5 MB (`MAX_CONTENT_LENGTH`) or exceeding 25 megapixels (`25,000,000` pixels, with decompression-bomb protection kept enabled).
 - **Probability-Based Verdicts**: Results reflect probabilities rather than definitive proof:
-  - `Likely AI-generated`: Model predicts synthetic generation with confidence >= 65%.
-  - `Likely human-created`: Model predicts human creation with confidence >= 65%.
-  - `Inconclusive`: Confidence is below 65% or the prediction is ambiguous. Unknown labels automatically produce `Inconclusive`.
+  - Active `smaug_detector.py`: assigns `Likely AI-generated` (`ai_probability >= 0.50`) or `Likely Human-created` (`< 0.50`) with class probabilities.
+  - Alternative `image_detector.py` (ViT): uses a `>= 65%` confidence threshold, returning `Likely AI-generated`, `Likely human-created`, or `Inconclusive` when confidence is below 65%.
 - **Accuracy & Limitations**: The official model card does not publish benchmark accuracy figures or percentage claims (it lists evaluation metrics as `accuracy` and `f1` without numeric claims). Automated image analysis can be wrong. Compressed, edited, or screenshotted images are especially difficult to classify. Results must never be treated as definitive proof.
 - **Hosting Considerations**: Machine learning dependencies (`torch` and `transformers`) require ~1–2 GB of disk space and significant runtime memory. These heavy dependencies may not fit on small free-tier hosting plans (e.g., 512 MB RAM instances).
 
@@ -236,6 +226,7 @@ Scam-X-Ray/
 ├── .gitattributes            # Line ending normalization and binary file tracking
 ├── .gitignore                # Git ignore patterns for Python, Node, and secrets
 ├── README.md                 # Project documentation
+├── render.yaml               # Blueprint specification for Render deployment (light tier)
 ├── backend/                  # Flask REST API and threat detection services
 │   ├── .env.example          # Template for backend environment variables
 │   ├── .gitignore            # Backend-specific ignore rules
@@ -243,28 +234,32 @@ Scam-X-Ray/
 │   ├── models/               # Serialized ML artifacts
 │   │   ├── model.pkl         # Trained Logistic Regression classifier
 │   │   └── vectorizer.pkl    # Trained TF-IDF vectorizer
-│   ├── Procfile              # Process runner configuration for web deployments
+│   ├── Procfile              # Gunicorn process runner configuration for web deployments
 │   ├── README.md             # Backend architecture documentation
-│   ├── render.yaml           # Blueprint specification for Render deployment
-│   ├── requirements.txt      # Pinned Python dependencies
+│   ├── requirements.txt      # Pinned lightweight Python dependencies (text/URL/OCR)
+│   ├── requirements-image.txt # Optional PyTorch/Transformers dependencies for /analyze-image
 │   ├── scripts/              # Development inspection and benchmarking utilities
 │   ├── services/             # Core threat detection engines
 │   │   ├── analyzer.py       # Groq LLM explanation and fallback handler
 │   │   ├── category_classifier.py # Threat category and radar score mapper
-│   │   ├── image_detector.py # In-memory AI image classification service
+│   │   ├── image_detector.py # Pluggable Hugging Face ViT image classification service
 │   │   ├── predictor.py      # ML fraud score inference
-│   │   ├── reputation.py     # OpenPhish feed fetching and caching
-│   │   ├── rule_engine.py    # Regex heuristic rule engine with span offsets
+│   │   ├── reputation.py     # OpenPhish feed fetching and 12h caching
+│   │   ├── rule_engine.py    # Regex heuristic rule engine with FP guards & span offsets
+│   │   ├── smaug_detector.py # Active Smaug AI-generated image detector (in-memory)
 │   │   └── url_analyzer.py   # URL syntax indicators, SSRF guards, and network checks
 │   └── tests/                # Automated backend test suite
-│       ├── fixtures/         # Mock test payloads and responses
+│       ├── fixtures/         # Mock test payloads and non-job scam variants
 │       ├── test_image_api.py # Mocked API test suite for /analyze-image
 │       ├── test_image_detection.py # Mocked unit tests for image_detector service
+│       ├── test_non_job_scams.py # Non-job Indian scam & FP-guard regression tests
 │       ├── test_regression.py # Regression test suite covering URLs, rules, and scoring
+│       ├── test_round2_scams.py # Scholarship, investment, utility & OCR-wrap tests
 │       └── unit/             # Unit tests for domain correspondence
 ├── docs/                     # Documentation assets
 │   └── screenshots/          # Application screenshot images
 └── frontend/                 # React single-page application
+    ├── .env.example          # Template for VITE_API_URL
     ├── .gitignore            # Frontend-specific ignore rules
     ├── eslint.config.js      # ESLint configuration
     ├── index.html            # Application entry HTML
@@ -275,6 +270,7 @@ Scam-X-Ray/
     ├── src/                  # React application source code
     │   ├── assets/           # Bundled image assets
     │   ├── components/       # Reusable UI components (Layout, Navbar, Sidebar)
+    │   ├── config.js         # Centralized API_BASE_URL (reads VITE_API_URL)
     │   ├── hooks/            # Custom hooks (useOCR for in-browser OCR)
     │   ├── pages/            # Application pages (Home, Dashboard, Analyzer, Results, etc.)
     │   ├── App.jsx           # Route declarations
@@ -359,10 +355,7 @@ cd Scam-X-Ray
    ```bash
    npm run dev
    ```
-   The frontend runs by default at `http://localhost:5173`.
-
-> [!NOTE]
-> The frontend currently contains a hard-coded API endpoint (`const API_URL = 'http://127.0.0.1:5000/analyze'` in `frontend/src/pages/Analyzer.jsx`). It connects directly to the local backend on port 5000 during local development. If deploying the frontend to a remote hosting platform, this target URL must be updated to your deployed backend URL before building the production assets.
+   The frontend runs by default at `http://localhost:5173` and reads its backend URL from `frontend/src/config.js` (`VITE_API_URL`, defaulting to `http://127.0.0.1:5000`).
 
 ## Configuration
 
@@ -427,6 +420,7 @@ Primary threat evaluation endpoint for text, links, and screenshot OCR.
 | `rule_flags` / `text_flags` | string[] | Array of heuristic warning descriptions detected in the text. |
 | `url_flags` | string[] | Array of warning descriptions detected during URL evaluation. |
 | `matches` / `flags` | object[] | Array of rule matches containing `rule`, `category`, `severity`, `evidence`, and exact character offsets `span: [start, end]`. |
+| `highlight_spans` | object[] | Merged non-overlapping character offset spans (`[start, end]`, including cautionary URL/link spans) consumed by the UI Span Highlighter without altering `rule_score`. |
 | `indicators` | object[] \| null | Structured indicators detected in the URL (`id`, `severity`, `points`, `description`, `value`). |
 | `verification_checks` | object[] \| null | Array of technical verification results covering DNS resolution, TLS certificate, domain age, and HTTP reachability. |
 | `categories` | string[] | Matched heuristic rule category tags consistent with the fired rules (e.g. `"phishing"`, `"upi_payment"`, `"authority_impersonation"`, `"delivery"`, `"utility"`, `"investment"`, `"task_scam"`, `"lottery"`, `"remote_access"`, `"extortion"`, `"gift_card"`, `"secrecy"`, `"urgency"`, `"financial"`, `"impersonation"`, `"job"`, `"other"`). |

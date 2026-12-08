@@ -68,6 +68,13 @@ export default function AIImageDetection() {
   const [dragOver, setDragOver] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [hasCompletedScan, setHasCompletedScan] = useState(() => {
+    try {
+      return sessionStorage.getItem('scamxray_image_model_warm') === '1';
+    } catch {
+      return false;
+    }
+  });
   const fileRef = useRef(null);
   const navigate = useNavigate();
 
@@ -162,6 +169,13 @@ export default function AIImageDetection() {
           throw new Error(data?.error || 'Image analysis failed. Please try again.');
         }
       }
+
+      try {
+        sessionStorage.setItem('scamxray_image_model_warm', '1');
+      } catch {
+        // ignore storage errors
+      }
+      setHasCompletedScan(true);
 
       navigate('/ai-image-results', {
         state: {
@@ -380,7 +394,15 @@ export default function AIImageDetection() {
               lineHeight: 1.5,
             }}
           >
-            <strong>Analyzing image:</strong> The first scan downloads the model and can take a minute.
+            {hasCompletedScan ? (
+              <>
+                <strong>Analyzing image...</strong> Running AI image detection on your uploaded image.
+              </>
+            ) : (
+              <>
+                <strong>Analyzing image:</strong> The first scan loads the model into memory and can take a moment.
+              </>
+            )}
           </div>
         )}
 
