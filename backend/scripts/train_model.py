@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import csv
+import difflib
 import io
 import json
 import os
@@ -32,6 +33,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 DATA_DIR = BACKEND_DIR / "data"
 MODEL_DIR = BACKEND_DIR / "models"
 BACKUP_DIR = MODEL_DIR / "backup_emscad"
+CANDIDATE_DIR = MODEL_DIR / "candidate_transactional_attempt"
 SEED = 42
 TEST_SIZE = 0.2
 POSITIVE_THRESHOLD = 0.5
@@ -41,6 +43,16 @@ REAL_SMS_HAM_SAMPLE_WEIGHT = 2.0
 WEIGHT_VALIDATION_SEED = 81173
 REGULARIZATION_C = 1.5
 REGULARIZATION_VALIDATION_SEED = 9001
+TRANSACTIONAL_CATEGORIES = {
+    "bank_alert",
+    "otp",
+    "delivery_update",
+    "utility_bill",
+    "telecom_reminder",
+}
+MAX_TRANSACTIONAL_FALSE_POSITIVES = 8
+MIN_EMSCAD_FAKE_JOB_RECALL = 0.90
+MIN_REAL_DATA_F1 = 0.90
 
 DATASET_METADATA = {
     "emscad": {
@@ -84,6 +96,11 @@ DATASET_METADATA = {
         "name": "Indian Cyber Scam PhoneCall Hinglish Dataset",
         "url": "https://huggingface.co/datasets/ysangam/Indian_Cyber_Scam_PhoneCall_Hinglish_Dataset",
         "license": "Apache 2.0",
+    },
+    "synthetic_legit_transactional": {
+        "name": "Synthetic legitimate transactional messages",
+        "url": "Generated for this task; no external source URL",
+        "license": "Synthetic; no third-party source license",
     },
 }
 
@@ -251,6 +268,28 @@ def _record(
     )
 
 
+def synthetic_legit_transactional_record(
+    row: dict[str, str],
+) -> TextRecord | None:
+    label = normalize_label(_column(row, "label"))
+    if label != 0:
+        raise ValueError("Synthetic legitimate transactional rows must have label 0")
+    if normalize_text(_column(row, "source")) != "synthetic_legit_transactional":
+        raise ValueError("Synthetic legitimate transactional row has an invalid source tag")
+    if normalize_text(_column(row, "is_synthetic")) != "1":
+        raise ValueError("Synthetic legitimate transactional rows must set is_synthetic=1")
+    category = normalize_text(_column(row, "category"))
+    if category not in TRANSACTIONAL_CATEGORIES:
+        raise ValueError(f"Unsupported transactional category: {category!r}")
+    return _record(
+        _column(row, "text"),
+        label,
+        category,
+        "synthetic_legit_transactional",
+        True,
+    )
+
+
 def load_records(data_dir: Path = DATA_DIR) -> tuple[list[TextRecord], dict[str, dict]]:
     records: list[TextRecord] = []
     stats: dict[str, dict] = {}
@@ -344,6 +383,23 @@ def load_records(data_dir: Path = DATA_DIR) -> tuple[list[TextRecord], dict[str,
         return _record(_column(row, "text"), label, category, "synthetic_audited", True)
 
     add_rows("synthetic_audited", synthetic_rows, synthetic_record)
+
+    transactional_rows = read_csv(data_dir / "synthetic_legit_transactional.csv")
+    add_rows(
+        "synthetic_legit_transactional",
+        transactional_rows,
+        synthetic_legit_transactional_record,
+    )
+    otp_rows = [
+        row
+        for row in records
+        if row.source == "synthetic_legit_transactional" and row.category == "otp"
+    ]
+    if sum("OTP" in row.text for row in otp_rows) < 40:
+        raise ValueError(
+            "Synthetic legitimate transactional data must contain at least 40 "
+            "OTP messages with the literal 'OTP'"
+        )
     return records, stats
 
 
@@ -578,6 +634,34 @@ def evaluate_transactional_messages(old_model, old_vectorizer, new_model, new_ve
     }
 
 
+def maximum_eval_text_similarity(records: list[TextRecord]) -> dict:
+    synthetic_records = [
+        record
+        for record in records
+        if record.source == "synthetic_legit_transactional"
+    ]
+    if not synthetic_records:
+        raise ValueError("No synthetic legitimate transactional messages were loaded")
+    best = max(
+        (
+            difflib.SequenceMatcher(
+                None, record.text.casefold(), eval_text.casefold()
+            ).ratio(),
+            record.category,
+            index + 1,
+        )
+        for record in synthetic_records
+        for index, eval_text in enumerate(APPROVED_TRANSACTIONAL_EVAL_MESSAGES)
+    )
+    return {
+        "metric": "character-level difflib.SequenceMatcher.ratio",
+        "maximum_similarity": best[0],
+        "synthetic_category": best[1],
+        "eval_only_message_index": best[2],
+        "use": "similarity audit only; eval messages are never training rows",
+    }
+
+
 def analyze_before_after(
     records: list[TextRecord], old_model, old_vectorizer, new_model, new_vectorizer
 ) -> dict[str, dict]:
@@ -634,28 +718,38 @@ def analyze_before_after(
     return result
 
 
-def save_artifacts(model, vectorizer) -> None:
-    MODEL_DIR.mkdir(parents=True, exist_ok=True)
-    model_tmp = MODEL_DIR / "model.pkl.tmp"
-    vectorizer_tmp = MODEL_DIR / "vectorizer.pkl.tmp"
+def save_artifacts(model, vectorizer, output_dir: Path = MODEL_DIR) -> None:
+    output_dir.mkdir(parents=True, exist_ok=True)
+    model_tmp = output_dir / "model.pkl.tmp"
+    vectorizer_tmp = output_dir / "vectorizer.pkl.tmp"
     with model_tmp.open("wb") as stream:
         pickle.dump(model, stream)
     with vectorizer_tmp.open("wb") as stream:
         pickle.dump(vectorizer, stream)
-    os.replace(model_tmp, MODEL_DIR / "model.pkl")
-    os.replace(vectorizer_tmp, MODEL_DIR / "vectorizer.pkl")
+    os.replace(model_tmp, output_dir / "model.pkl")
+    os.replace(vectorizer_tmp, output_dir / "vectorizer.pkl")
 
 
-def verify_predictor_compatibility(probe_text: str) -> dict:
+def verify_predictor_compatibility(
+    probe_text: str,
+    model_path: Path | None = None,
+    vectorizer_path: Path | None = None,
+) -> dict:
     if str(BACKEND_DIR) not in sys.path:
         sys.path.insert(0, str(BACKEND_DIR))
     from services import predictor as predictor_module
 
     original_model = predictor_module._model
     original_vectorizer = predictor_module._vectorizer
+    original_model_path = predictor_module.MODEL_PATH
+    original_vectorizer_path = predictor_module.VECTORIZER_PATH
     try:
         predictor_module._model = None
         predictor_module._vectorizer = None
+        if model_path is not None:
+            predictor_module.MODEL_PATH = os.fspath(model_path)
+        if vectorizer_path is not None:
+            predictor_module.VECTORIZER_PATH = os.fspath(vectorizer_path)
         score_percent = predictor_module.get_ml_score(probe_text)
         if predictor_module._model is None or predictor_module._vectorizer is None:
             raise RuntimeError("Predictor did not load the saved model artifacts")
@@ -674,6 +768,8 @@ def verify_predictor_compatibility(probe_text: str) -> dict:
     finally:
         predictor_module._model = original_model
         predictor_module._vectorizer = original_vectorizer
+        predictor_module.MODEL_PATH = original_model_path
+        predictor_module.VECTORIZER_PATH = original_vectorizer_path
 
 
 def train(data_dir: Path = DATA_DIR) -> dict:
@@ -711,6 +807,14 @@ def train(data_dir: Path = DATA_DIR) -> dict:
     )
 
     final_model, final_vectorizer = fit_classifier(records)
+    transactional_records = [
+        record
+        for record in records
+        if record.source == "synthetic_legit_transactional"
+    ]
+    otp_records = [
+        record for record in transactional_records if record.category == "otp"
+    ]
     transactional_metrics = evaluate_transactional_messages(
         old_model, old_vectorizer, final_model, final_vectorizer
     )
@@ -766,6 +870,33 @@ def train(data_dir: Path = DATA_DIR) -> dict:
             test_records,
         ),
         "transactional_eval_only": transactional_metrics,
+        "synthetic_legitimate_dataset": {
+            "rows_used_after_dedup": len(transactional_records),
+            "category_counts": dict(
+                sorted(Counter(record.category for record in transactional_records).items())
+            ),
+            "otp_rows": len(otp_records),
+            "otp_rows_containing_literal_OTP": sum(
+                "OTP" in record.text for record in otp_records
+            ),
+            "messages_under_80_characters": sum(
+                len(record.text) < 80 for record in transactional_records
+            ),
+            "messages_at_least_180_characters": sum(
+                len(record.text) >= 180 for record in transactional_records
+            ),
+            "sample_otp_training_messages": [
+                record.text for record in otp_records[:6]
+            ],
+        },
+        "evaluation_caveat": (
+            "The synthetic legitimate transactional set was written by the same "
+            "agent that authored the 45 eval-only messages; the eval result may "
+            "therefore be optimistic."
+        ),
+        "maximum_text_similarity_to_eval_only_messages": (
+            maximum_eval_text_similarity(records)
+        ),
         "analyze_before_after": analyze_scores,
         "excluded_call_transcript_dataset": {
             "source": "phonecall_hinglish",
@@ -796,11 +927,40 @@ def train(data_dir: Path = DATA_DIR) -> dict:
         "datasets": DATASET_METADATA,
     }
 
-    save_artifacts(final_model, final_vectorizer)
+    save_artifacts(final_model, final_vectorizer, CANDIDATE_DIR)
     report["predictor_compatibility"] = verify_predictor_compatibility(
-        APPROVED_TRANSACTIONAL_EVAL_MESSAGES[0]
+        APPROVED_TRANSACTIONAL_EVAL_MESSAGES[0],
+        CANDIDATE_DIR / "model.pkl",
+        CANDIDATE_DIR / "vectorizer.pkl",
     )
-    report_path = MODEL_DIR / "training_report.json"
+    report["acceptance_criteria"] = {
+        "transactional_false_positives": {
+            "actual": transactional_metrics["new_false_positives"],
+            "required": f"<= {MAX_TRANSACTIONAL_FALSE_POSITIVES}",
+            "passed": (
+                transactional_metrics["new_false_positives"]
+                <= MAX_TRANSACTIONAL_FALSE_POSITIVES
+            ),
+        },
+        "emscad_fake_job_recall": {
+            "actual": report["emscad_fake_job_delta"]["new_recall"],
+            "required": f">= {MIN_EMSCAD_FAKE_JOB_RECALL:.0%}",
+            "passed": (
+                report["emscad_fake_job_delta"]["new_recall"]
+                >= MIN_EMSCAD_FAKE_JOB_RECALL
+            ),
+        },
+        "real_data_f1": {
+            "actual": report["real_data_headline_metrics"]["f1"],
+            "required": f">= {MIN_REAL_DATA_F1:.0%}",
+            "passed": (
+                report["real_data_headline_metrics"]["f1"] >= MIN_REAL_DATA_F1
+            ),
+        },
+        "backend_test_suite": {"status": "pending"},
+        "candidate_promoted": False,
+    }
+    report_path = MODEL_DIR / "training_report_transactional_attempt.json"
     report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     return report
 

@@ -1,0 +1,2722 @@
+{
+  "seed": 42,
+  "test_size": 0.2,
+  "label_mapping": {
+    "0": "legitimate",
+    "1": "scam"
+  },
+  "training_sample_weighting": {
+    "class_weight": "balanced",
+    "emscad_fake_job_multiplier": 2.0,
+    "real_sms_ham_multiplier": 2.0,
+    "validation_seed": 81173,
+    "regularization_C": 1.5,
+    "regularization_validation_seed": 9001,
+    "validation_scope": "source-stratified split from the outer training partition; eval-only messages excluded"
+  },
+  "deduplication": {
+    "duplicate_rows_removed": 2484,
+    "conflicting_groups_excluded": 1,
+    "conflicting_rows_excluded": 2
+  },
+  "source_rows": {
+    "emscad": {
+      "input_rows": 17880,
+      "usable_rows_before_dedup": 17880,
+      "excluded_empty_or_non_message": 0,
+      "rows_used_after_dedup": 15872,
+      "labels_after_dedup": {
+        "0": 15159,
+        "1": 713
+      },
+      "categories_after_dedup": {
+        "fake_job_posting": 713,
+        "legitimate_job_posting": 15159
+      }
+    },
+    "nazario": {
+      "input_rows": 1565,
+      "usable_rows_before_dedup": 1561,
+      "excluded_empty_or_non_message": 4,
+      "rows_used_after_dedup": 1523,
+      "labels_after_dedup": {
+        "1": 1523
+      },
+      "categories_after_dedup": {
+        "phishing_email": 1523
+      }
+    },
+    "nigerian_fraud": {
+      "input_rows": 3332,
+      "usable_rows_before_dedup": 3331,
+      "excluded_empty_or_non_message": 1,
+      "rows_used_after_dedup": 3270,
+      "labels_after_dedup": {
+        "1": 3270
+      },
+      "categories_after_dedup": {
+        "nigerian_419": 3270
+      }
+    },
+    "spamassasin": {
+      "input_rows": 5809,
+      "usable_rows_before_dedup": 5807,
+      "excluded_empty_or_non_message": 2,
+      "rows_used_after_dedup": 5784,
+      "labels_after_dedup": {
+        "0": 4090,
+        "1": 1694
+      },
+      "categories_after_dedup": {
+        "legitimate_email": 4090,
+        "spam_email": 1694
+      }
+    },
+    "mendeley_sms": {
+      "input_rows": 5971,
+      "usable_rows_before_dedup": 5971,
+      "excluded_empty_or_non_message": 0,
+      "rows_used_after_dedup": 5831,
+      "labels_after_dedup": {
+        "0": 4834,
+        "1": 997
+      },
+      "categories_after_dedup": {
+        "legitimate_sms": 4834,
+        "sms_smishing": 543,
+        "sms_spam": 454
+      },
+      "raw_label_counts": {
+        "Smishing": 616,
+        "Spam": 23,
+        "ham": 4844,
+        "smishing": 22,
+        "spam": 466
+      }
+    },
+    "spam_ham_india": {
+      "input_rows": 2267,
+      "usable_rows_before_dedup": 2267,
+      "excluded_empty_or_non_message": 0,
+      "rows_used_after_dedup": 2052,
+      "labels_after_dedup": {
+        "0": 1316,
+        "1": 736
+      },
+      "categories_after_dedup": {
+        "legitimate_sms": 1316,
+        "sms_spam": 736
+      }
+    },
+    "synthetic_audited": {
+      "input_rows": 1580,
+      "usable_rows_before_dedup": 1580,
+      "excluded_empty_or_non_message": 0,
+      "rows_used_after_dedup": 1580,
+      "labels_after_dedup": {
+        "0": 783,
+        "1": 797
+      },
+      "categories_after_dedup": {
+        "courier_customs": 112,
+        "electricity_bill": 119,
+        "fake_bank_otp": 114,
+        "fake_kyc": 110,
+        "job_offer": 112,
+        "loan_offer": 115,
+        "lottery": 113,
+        "safe:courier_customs": 87,
+        "safe:electricity_bill": 89,
+        "safe:everyday": 104,
+        "safe:fake_bank_otp": 99,
+        "safe:fake_kyc": 101,
+        "safe:job_offer": 98,
+        "safe:loan_offer": 104,
+        "safe:lottery": 101,
+        "unknown": 2
+      }
+    },
+    "synthetic_legit_transactional": {
+      "input_rows": 300,
+      "usable_rows_before_dedup": 300,
+      "excluded_empty_or_non_message": 0,
+      "rows_used_after_dedup": 300,
+      "labels_after_dedup": {
+        "0": 300
+      },
+      "categories_after_dedup": {
+        "bank_alert": 60,
+        "delivery_update": 60,
+        "otp": 60,
+        "telecom_reminder": 60,
+        "utility_bill": 60
+      }
+    }
+  },
+  "random_split": {
+    "train_rows": 28967,
+    "test_rows": 7245,
+    "real_train_rows": 27463,
+    "synthetic_train_rows": 1504,
+    "real_test_rows": 6869,
+    "synthetic_test_rows": 376
+  },
+  "real_data_headline_metrics": {
+    "rows": 6869,
+    "threshold": 0.5,
+    "accuracy": 0.96404134517397,
+    "precision": 0.9259259259259259,
+    "recall": 0.9368008948545862,
+    "f1": 0.9313316652766194,
+    "confusion_matrix_labels_0_1": [
+      [
+        4947,
+        134
+      ],
+      [
+        113,
+        1675
+      ]
+    ]
+  },
+  "synthetic_metrics_separate": {
+    "rows": 376,
+    "threshold": 0.5,
+    "accuracy": 0.8058510638297872,
+    "precision": 0.6885964912280702,
+    "recall": 0.9874213836477987,
+    "f1": 0.8113695090439277,
+    "confusion_matrix_labels_0_1": [
+      [
+        146,
+        71
+      ],
+      [
+        2,
+        157
+      ]
+    ]
+  },
+  "per_category_recall": {
+    "courier_customs": {
+      "positive_test_rows": 17,
+      "true_positives": 17,
+      "recall": 1.0,
+      "synthetic_only_category": true,
+      "synthetic_test_rows": 17
+    },
+    "electricity_bill": {
+      "positive_test_rows": 26,
+      "true_positives": 25,
+      "recall": 0.9615384615384616,
+      "synthetic_only_category": true,
+      "synthetic_test_rows": 26
+    },
+    "fake_bank_otp": {
+      "positive_test_rows": 24,
+      "true_positives": 24,
+      "recall": 1.0,
+      "synthetic_only_category": true,
+      "synthetic_test_rows": 24
+    },
+    "fake_job_posting": {
+      "positive_test_rows": 143,
+      "true_positives": 107,
+      "recall": 0.7482517482517482,
+      "synthetic_only_category": false,
+      "synthetic_test_rows": 0
+    },
+    "fake_kyc": {
+      "positive_test_rows": 21,
+      "true_positives": 21,
+      "recall": 1.0,
+      "synthetic_only_category": true,
+      "synthetic_test_rows": 21
+    },
+    "job_offer": {
+      "positive_test_rows": 29,
+      "true_positives": 28,
+      "recall": 0.9655172413793104,
+      "synthetic_only_category": true,
+      "synthetic_test_rows": 29
+    },
+    "loan_offer": {
+      "positive_test_rows": 22,
+      "true_positives": 22,
+      "recall": 1.0,
+      "synthetic_only_category": true,
+      "synthetic_test_rows": 22
+    },
+    "lottery": {
+      "positive_test_rows": 20,
+      "true_positives": 20,
+      "recall": 1.0,
+      "synthetic_only_category": true,
+      "synthetic_test_rows": 20
+    },
+    "nigerian_419": {
+      "positive_test_rows": 654,
+      "true_positives": 649,
+      "recall": 0.9923547400611621,
+      "synthetic_only_category": false,
+      "synthetic_test_rows": 0
+    },
+    "phishing_email": {
+      "positive_test_rows": 305,
+      "true_positives": 294,
+      "recall": 0.9639344262295082,
+      "synthetic_only_category": false,
+      "synthetic_test_rows": 0
+    },
+    "sms_smishing": {
+      "positive_test_rows": 105,
+      "true_positives": 97,
+      "recall": 0.9238095238095239,
+      "synthetic_only_category": false,
+      "synthetic_test_rows": 0
+    },
+    "sms_spam": {
+      "positive_test_rows": 242,
+      "true_positives": 213,
+      "recall": 0.8801652892561983,
+      "synthetic_only_category": false,
+      "synthetic_test_rows": 0
+    },
+    "spam_email": {
+      "positive_test_rows": 339,
+      "true_positives": 315,
+      "recall": 0.9292035398230089,
+      "synthetic_only_category": false,
+      "synthetic_test_rows": 0
+    }
+  },
+  "source_dataset_holdout_metrics": {
+    "emscad": {
+      "rows": 15872,
+      "threshold": 0.5,
+      "accuracy": 0.4509828629032258,
+      "precision": 0.05216612560170156,
+      "recall": 0.6535764375876578,
+      "f1": 0.09662036077130416,
+      "confusion_matrix_labels_0_1": [
+        [
+          6692,
+          8467
+        ],
+        [
+          247,
+          466
+        ]
+      ]
+    },
+    "mendeley_sms": {
+      "rows": 5831,
+      "threshold": 0.5,
+      "accuracy": 0.8631452581032413,
+      "precision": 0.5965082444228904,
+      "recall": 0.6168505516549649,
+      "f1": 0.606508875739645,
+      "confusion_matrix_labels_0_1": [
+        [
+          4418,
+          416
+        ],
+        [
+          382,
+          615
+        ]
+      ]
+    },
+    "nazario": {
+      "rows": 1523,
+      "threshold": 0.5,
+      "accuracy": 0.7176625082074852,
+      "precision": 1.0,
+      "recall": 0.7176625082074852,
+      "f1": 0.8356269113149847,
+      "confusion_matrix_labels_0_1": [
+        [
+          0,
+          0
+        ],
+        [
+          430,
+          1093
+        ]
+      ]
+    },
+    "nigerian_fraud": {
+      "rows": 3270,
+      "threshold": 0.5,
+      "accuracy": 0.9275229357798165,
+      "precision": 1.0,
+      "recall": 0.9275229357798165,
+      "f1": 0.9623988576868158,
+      "confusion_matrix_labels_0_1": [
+        [
+          0,
+          0
+        ],
+        [
+          237,
+          3033
+        ]
+      ]
+    },
+    "spam_ham_india": {
+      "rows": 2052,
+      "threshold": 0.5,
+      "accuracy": 0.8367446393762183,
+      "precision": 0.8033282904689864,
+      "recall": 0.7214673913043478,
+      "f1": 0.760200429491768,
+      "confusion_matrix_labels_0_1": [
+        [
+          1186,
+          130
+        ],
+        [
+          205,
+          531
+        ]
+      ]
+    },
+    "spamassasin": {
+      "rows": 5784,
+      "threshold": 0.5,
+      "accuracy": 0.5255878284923928,
+      "precision": 0.3728813559322034,
+      "recall": 0.9090909090909091,
+      "f1": 0.5288461538461539,
+      "confusion_matrix_labels_0_1": [
+        [
+          1500,
+          2590
+        ],
+        [
+          154,
+          1540
+        ]
+      ]
+    },
+    "synthetic_audited": {
+      "rows": 1580,
+      "threshold": 0.5,
+      "accuracy": 0.6291139240506329,
+      "precision": 0.5961713764813127,
+      "recall": 0.820577164366374,
+      "f1": 0.6906019007391764,
+      "confusion_matrix_labels_0_1": [
+        [
+          340,
+          443
+        ],
+        [
+          143,
+          654
+        ]
+      ]
+    },
+    "synthetic_legit_transactional": {
+      "rows": 300,
+      "threshold": 0.5,
+      "accuracy": 0.48333333333333334,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "confusion_matrix_labels_0_1": [
+        [
+          145,
+          155
+        ],
+        [
+          0,
+          0
+        ]
+      ]
+    }
+  },
+  "old_vs_new_on_same_real_heldout_set": {
+    "heldout_rows": 6869,
+    "old_model": {
+      "rows": 6869,
+      "threshold": 0.5,
+      "accuracy": 0.7865773766195953,
+      "precision": 0.6939759036144578,
+      "recall": 0.3221476510067114,
+      "f1": 0.4400305576776165,
+      "confusion_matrix_labels_0_1": [
+        [
+          4827,
+          254
+        ],
+        [
+          1212,
+          576
+        ]
+      ]
+    },
+    "new_model": {
+      "rows": 6869,
+      "threshold": 0.5,
+      "accuracy": 0.96404134517397,
+      "precision": 0.9259259259259259,
+      "recall": 0.9368008948545862,
+      "f1": 0.9313316652766194,
+      "confusion_matrix_labels_0_1": [
+        [
+          4947,
+          134
+        ],
+        [
+          113,
+          1675
+        ]
+      ]
+    }
+  },
+  "emscad_fake_job_delta": {
+    "heldout_fake_jobs": 143,
+    "old_true_positives": 138,
+    "new_true_positives": 107,
+    "old_recall": 0.965034965034965,
+    "new_recall": 0.7482517482517482,
+    "recall_delta_percentage_points": -21.678321678321677,
+    "old_mean_probability": 0.8581992601668311,
+    "new_mean_probability": 0.6496777144039176,
+    "mean_probability_delta": -0.20852154576291348
+  },
+  "transactional_eval_only": {
+    "messages": 45,
+    "training_rows": 0,
+    "old_false_positives": 6,
+    "new_false_positives": 18,
+    "new_probability_range": [
+      0.03497148370297611,
+      0.96769640654768
+    ]
+  },
+  "synthetic_legitimate_dataset": {
+    "rows_used_after_dedup": 300,
+    "category_counts": {
+      "bank_alert": 60,
+      "delivery_update": 60,
+      "otp": 60,
+      "telecom_reminder": 60,
+      "utility_bill": 60
+    },
+    "otp_rows": 60,
+    "otp_rows_containing_literal_OTP": 60,
+    "messages_under_80_characters": 74,
+    "messages_at_least_180_characters": 25,
+    "sample_otp_training_messages": [
+      "App request 242753061: OTP 961272 / PIN setup / five-minute window. Enter in the active session.",
+      "AX-URBANBK: debit card PIN setup is queued in the app. OTP-961998 remains active until 12:51; no call can complete this change.",
+      "For A/c XX528152, online card purchase is pending. App OTP 933539 ; timeout 11:04.",
+      "OTP note from JM-CLEARBK: 945424 covers UPI registration; continue in your open app. Reference 678608790.",
+      "AD-METROBN: a card attempt at Basavanagudi Hardware for Rs.25,822.35 is awaiting confirmation in your app. Transaction OTP 969370; expiry 14:40. Ref 934686747.",
+      "VK-TRUSTNB queued mandate cancellation at 13:42; OTP 905594 times out in 138 min. Check the request in your app."
+    ]
+  },
+  "evaluation_caveat": "The synthetic legitimate transactional set was written by the same agent that authored the 45 eval-only messages; the eval result may therefore be optimistic.",
+  "maximum_text_similarity_to_eval_only_messages": {
+    "metric": "character-level difflib.SequenceMatcher.ratio",
+    "maximum_similarity": 0.4536082474226804,
+    "synthetic_category": "otp",
+    "eval_only_message_index": 17,
+    "use": "similarity audit only; eval messages are never training rows"
+  },
+  "analyze_before_after": {
+    "courier_customs": {
+      "before": {
+        "overall_score": 30,
+        "rule_score": 12,
+        "ml_score_percent": 58,
+        "source": "synthetic_audited",
+        "synthetic": true
+      },
+      "after": {
+        "overall_score": 41,
+        "rule_score": 12,
+        "ml_score_percent": 87,
+        "source": "synthetic_audited",
+        "synthetic": true
+      }
+    },
+    "electricity_bill": {
+      "before": {
+        "overall_score": 11,
+        "rule_score": 0,
+        "ml_score_percent": 29,
+        "source": "synthetic_audited",
+        "synthetic": true
+      },
+      "after": {
+        "overall_score": 32,
+        "rule_score": 0,
+        "ml_score_percent": 83,
+        "source": "synthetic_audited",
+        "synthetic": true
+      }
+    },
+    "fake_bank_otp": {
+      "before": {
+        "overall_score": 5,
+        "rule_score": 0,
+        "ml_score_percent": 12,
+        "source": "synthetic_audited",
+        "synthetic": true
+      },
+      "after": {
+        "overall_score": 34,
+        "rule_score": 0,
+        "ml_score_percent": 89,
+        "source": "synthetic_audited",
+        "synthetic": true
+      }
+    },
+    "fake_job_posting": {
+      "before": {
+        "overall_score": 33,
+        "rule_score": 0,
+        "ml_score_percent": 86,
+        "source": "emscad",
+        "synthetic": false
+      },
+      "after": {
+        "overall_score": 35,
+        "rule_score": 0,
+        "ml_score_percent": 92,
+        "source": "emscad",
+        "synthetic": false
+      }
+    },
+    "fake_kyc": {
+      "before": {
+        "overall_score": 50,
+        "rule_score": 30,
+        "ml_score_percent": 83,
+        "source": "synthetic_audited",
+        "synthetic": true
+      },
+      "after": {
+        "overall_score": 57,
+        "rule_score": 30,
+        "ml_score_percent": 100,
+        "source": "synthetic_audited",
+        "synthetic": true
+      }
+    },
+    "job_offer": {
+      "before": {
+        "overall_score": 32,
+        "rule_score": 0,
+        "ml_score_percent": 83,
+        "source": "synthetic_audited",
+        "synthetic": true
+      },
+      "after": {
+        "overall_score": 28,
+        "rule_score": 0,
+        "ml_score_percent": 73,
+        "source": "synthetic_audited",
+        "synthetic": true
+      }
+    },
+    "loan_offer": {
+      "before": {
+        "overall_score": 33,
+        "rule_score": 25,
+        "ml_score_percent": 46,
+        "source": "synthetic_audited",
+        "synthetic": true
+      },
+      "after": {
+        "overall_score": 52,
+        "rule_score": 25,
+        "ml_score_percent": 95,
+        "source": "synthetic_audited",
+        "synthetic": true
+      }
+    },
+    "lottery": {
+      "before": {
+        "overall_score": 38,
+        "rule_score": 25,
+        "ml_score_percent": 58,
+        "source": "synthetic_audited",
+        "synthetic": true
+      },
+      "after": {
+        "overall_score": 53,
+        "rule_score": 25,
+        "ml_score_percent": 99,
+        "source": "synthetic_audited",
+        "synthetic": true
+      }
+    },
+    "nigerian_419": {
+      "before": {
+        "overall_score": 42,
+        "rule_score": 37,
+        "ml_score_percent": 49,
+        "source": "nigerian_fraud",
+        "synthetic": false
+      },
+      "after": {
+        "overall_score": 61,
+        "rule_score": 37,
+        "ml_score_percent": 100,
+        "source": "nigerian_fraud",
+        "synthetic": false
+      }
+    },
+    "phishing_email": {
+      "before": {
+        "overall_score": 24,
+        "rule_score": 30,
+        "ml_score_percent": 15,
+        "source": "nazario",
+        "synthetic": false
+      },
+      "after": {
+        "overall_score": 56,
+        "rule_score": 30,
+        "ml_score_percent": 98,
+        "source": "nazario",
+        "synthetic": false
+      }
+    },
+    "sms_smishing": {
+      "before": {
+        "overall_score": 13,
+        "rule_score": 0,
+        "ml_score_percent": 34,
+        "source": "mendeley_sms",
+        "synthetic": false
+      },
+      "after": {
+        "overall_score": 31,
+        "rule_score": 0,
+        "ml_score_percent": 80,
+        "source": "mendeley_sms",
+        "synthetic": false
+      }
+    },
+    "sms_spam": {
+      "before": {
+        "overall_score": 16,
+        "rule_score": 18,
+        "ml_score_percent": 13,
+        "source": "mendeley_sms",
+        "synthetic": false
+      },
+      "after": {
+        "overall_score": 28,
+        "rule_score": 18,
+        "ml_score_percent": 43,
+        "source": "mendeley_sms",
+        "synthetic": false
+      }
+    },
+    "spam_email": {
+      "before": {
+        "overall_score": 23,
+        "rule_score": 0,
+        "ml_score_percent": 61,
+        "source": "spamassasin",
+        "synthetic": false
+      },
+      "after": {
+        "overall_score": 32,
+        "rule_score": 0,
+        "ml_score_percent": 82,
+        "source": "spamassasin",
+        "synthetic": false
+      }
+    }
+  },
+  "excluded_call_transcript_dataset": {
+    "source": "phonecall_hinglish",
+    "rows_inspected": 10000,
+    "rows_used": 0,
+    "columns": [
+      "text",
+      "label",
+      "scam_category",
+      "caller_type",
+      "audio_duration",
+      "urgency_level",
+      "contains_blackmail",
+      "language_style"
+    ],
+    "label_category_counts": {
+      "0/none": 5000,
+      "1/aadhaar": 260,
+      "1/amazon": 273,
+      "1/bank_kyc": 718,
+      "1/lottery": 259,
+      "1/police_blackmail": 1460,
+      "1/police_digital_arrest": 1776,
+      "1/relative": 254
+    },
+    "reason": "The dataset consists of call-dialogue text with audio_duration/caller_type fields, not message content."
+  },
+  "datasets": {
+    "emscad": {
+      "name": "Employment Scam Aegean Dataset (local EMSCAD file)",
+      "url": "Existing backend/data/fake_job_postings.csv",
+      "license": "Not stated in the local dataset metadata"
+    },
+    "nazario": {
+      "name": "Nazario.csv",
+      "url": "https://zenodo.org/records/8339691",
+      "license": "CC BY 4.0"
+    },
+    "nigerian_fraud": {
+      "name": "Nigerian_Fraud.csv",
+      "url": "https://zenodo.org/records/8339691",
+      "license": "CC BY 4.0"
+    },
+    "spamassasin": {
+      "name": "SpamAssasin.csv (record spelling)",
+      "url": "https://zenodo.org/records/8339691",
+      "license": "CC BY 4.0"
+    },
+    "mendeley_sms": {
+      "name": "SMS PHISHING DATASET FOR MACHINE LEARNING AND PATTERN RECOGNITION",
+      "url": "https://data.mendeley.com/datasets/f45bkkt8pr/1",
+      "license": "CC BY 4.0",
+      "file": "Dataset_5971.csv",
+      "message_text_column": "TEXT"
+    },
+    "spam_ham_india": {
+      "name": "Indian Telecom SMS Spam Collection",
+      "url": "https://github.com/junioralive/india-spam-sms-classification",
+      "license": "MIT"
+    },
+    "synthetic_audited": {
+      "name": "Indian Scam SMS (synthetic, audited)",
+      "url": "https://huggingface.co/datasets/Ridham115/indian-scam-sms-synthetic-audited",
+      "license": "CC BY 4.0"
+    },
+    "phonecall_hinglish": {
+      "name": "Indian Cyber Scam PhoneCall Hinglish Dataset",
+      "url": "https://huggingface.co/datasets/ysangam/Indian_Cyber_Scam_PhoneCall_Hinglish_Dataset",
+      "license": "Apache 2.0"
+    },
+    "synthetic_legit_transactional": {
+      "name": "Synthetic legitimate transactional messages",
+      "url": "Generated for this task; no external source URL",
+      "license": "Synthetic; no third-party source license"
+    }
+  },
+  "predictor_compatibility": {
+    "class_labels": [
+      0,
+      1
+    ],
+    "get_ml_score_percent": 97,
+    "class_1_probability_0_to_1": 0.96769640654768
+  },
+  "acceptance_criteria": {
+    "transactional_false_positives": {
+      "actual": 18,
+      "required": "<= 8",
+      "passed": false
+    },
+    "emscad_fake_job_recall": {
+      "actual": 0.7482517482517482,
+      "required": ">= 90%",
+      "passed": false
+    },
+    "real_data_f1": {
+      "actual": 0.9313316652766194,
+      "required": ">= 90%",
+      "passed": true
+    },
+    "backend_test_suite": {
+      "actual": "2 additional failing legitimate-control subtests beyond the 4 baseline image cases",
+      "required": "No new failures beyond the 4 baseline image cases",
+      "passed": false
+    },
+    "candidate_promoted": false
+  },
+  "transactional_eval_message_scores": [
+    {
+      "index": 1,
+      "type": "bank alert",
+      "message": "VK-SBIINB: Dear Customer, Rs.1,250.00 debited from A/cXX8841 on 14Dec26 at Metro Pharmacy POS. Avl Bal:Rs.24,610.75 .If not u, call toll-free no. on card back.",
+      "probability_0_to_1": 0.96769640654768,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "rs",
+          "contribution": 1.194108966123541
+        },
+        {
+          "feature": "75",
+          "contribution": 0.9036880480708551
+        },
+        {
+          "feature": "free",
+          "contribution": 0.7610383217067099
+        },
+        {
+          "feature": "24",
+          "contribution": 0.736471440931652
+        },
+        {
+          "feature": "250",
+          "contribution": 0.5672713668619235
+        }
+      ],
+      "old_probability_0_to_1": 0.4265592925202427
+    },
+    {
+      "index": 2,
+      "type": "bank alert",
+      "message": "Dear Customer, INR 15,000.00 has been credited to your account XX3019 via NEFT Ref N34826109451. Updated balance: INR 42,880.20.",
+      "probability_0_to_1": 0.7281865286684598,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "account",
+          "contribution": 0.8539736069985587
+        },
+        {
+          "feature": "000",
+          "contribution": 0.7991655278738119
+        },
+        {
+          "feature": "20",
+          "contribution": 0.5506151485609608
+        },
+        {
+          "feature": "dear customer",
+          "contribution": 0.5029053246139628
+        },
+        {
+          "feature": "dear",
+          "contribution": 0.3895043021684892
+        }
+      ],
+      "old_probability_0_to_1": 0.5710246787029322
+    },
+    {
+      "index": 3,
+      "type": "bank alert",
+      "message": "Your UPI transfer of Rs 480.00 to Ravi Stationary (UTR 434918273645) was successful on 03-Dec-26. Check your bank app for statement details.",
+      "probability_0_to_1": 0.31985918935500435,
+      "predicted_scam": false,
+      "top_positive_features": [
+        {
+          "feature": "transfer",
+          "contribution": 0.6674174656144795
+        },
+        {
+          "feature": "rs",
+          "contribution": 0.6621411356541025
+        },
+        {
+          "feature": "03",
+          "contribution": 0.62963448119457
+        },
+        {
+          "feature": "details",
+          "contribution": 0.6093390956774637
+        },
+        {
+          "feature": "statement",
+          "contribution": 0.21472361783884053
+        }
+      ],
+      "old_probability_0_to_1": 0.06469049402904133
+    },
+    {
+      "index": 4,
+      "type": "bank alert",
+      "message": "AX-HDFCBK  ATM Wdl Rs. 5000.00 frm A/c **7712 at Indiranagar ATM 09/12/26 18:42 hrs. Avl bal Rs.19205.00 -HDFC Bank",
+      "probability_0_to_1": 0.4061182985292048,
+      "predicted_scam": false,
+      "top_positive_features": [
+        {
+          "feature": "rs",
+          "contribution": 1.1346028286085441
+        },
+        {
+          "feature": "18",
+          "contribution": 0.7119925401016464
+        },
+        {
+          "feature": "42",
+          "contribution": 0.23042299314738643
+        },
+        {
+          "feature": "12",
+          "contribution": 0.21293833867101963
+        },
+        {
+          "feature": "bank",
+          "contribution": 0.13199041405032086
+        }
+      ],
+      "old_probability_0_to_1": 0.11090646059207343
+    },
+    {
+      "index": 5,
+      "type": "bank alert",
+      "message": "VM-ICICIB:Stmt generated for Credit Card XX5529 (Nov26). Ttl Due:Rs.8,430.00 | Min Due:Rs.422.00 | Due Dt:25-12-26. Pay via iMobile app.",
+      "probability_0_to_1": 0.7923265874412481,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "rs",
+          "contribution": 0.9862512270382997
+        },
+        {
+          "feature": "min",
+          "contribution": 0.7926796640843253
+        },
+        {
+          "feature": "credit",
+          "contribution": 0.6523702256485266
+        },
+        {
+          "feature": "pay",
+          "contribution": 0.6357494451169815
+        },
+        {
+          "feature": "25",
+          "contribution": 0.5211522650913235
+        }
+      ],
+      "old_probability_0_to_1": 0.4283562127233508
+    },
+    {
+      "index": 6,
+      "type": "bank alert",
+      "message": "Auto-debit confirmation: Rs 799.00 deducted from A/c XX6104 towards broadband subscription mandate. Ref MND9081234.",
+      "probability_0_to_1": 0.15847669763177033,
+      "predicted_scam": false,
+      "top_positive_features": [
+        {
+          "feature": "rs",
+          "contribution": 0.7772521921044023
+        },
+        {
+          "feature": "subscription",
+          "contribution": 0.4462902943346885
+        },
+        {
+          "feature": "confirmation",
+          "contribution": 0.13865247925341473
+        }
+      ],
+      "old_probability_0_to_1": 0.2706462017658532
+    },
+    {
+      "index": 7,
+      "type": "bank alert",
+      "message": "Your cheque #204918 for Rs 12,000.00 has been cleared and debited from your savings account XX1190 on 11-Dec-26.",
+      "probability_0_to_1": 0.8371557242608381,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "account",
+          "contribution": 1.0405676955605492
+        },
+        {
+          "feature": "000",
+          "contribution": 0.9737839962453146
+        },
+        {
+          "feature": "rs",
+          "contribution": 0.7365784727238589
+        },
+        {
+          "feature": "savings",
+          "contribution": 0.5823627902792216
+        },
+        {
+          "feature": "000 00",
+          "contribution": 0.4484674723466437
+        }
+      ],
+      "old_probability_0_to_1": 0.38574798961495776
+    },
+    {
+      "index": 8,
+      "type": "bank alert",
+      "message": "Refund of Rs 649.00 from BookStore Online has been credited to your card ending 3381. Allow 2 working days to reflect in your statement.",
+      "probability_0_to_1": 0.33363616602838725,
+      "predicted_scam": false,
+      "top_positive_features": [
+        {
+          "feature": "rs",
+          "contribution": 0.6703426754026002
+        },
+        {
+          "feature": "card",
+          "contribution": 0.4861265109226072
+        },
+        {
+          "feature": "days",
+          "contribution": 0.3118636422407579
+        },
+        {
+          "feature": "online",
+          "contribution": 0.2901908083771415
+        },
+        {
+          "feature": "working days",
+          "contribution": 0.28480927912260995
+        }
+      ],
+      "old_probability_0_to_1": 0.13643355455858278
+    },
+    {
+      "index": 9,
+      "type": "bank alert",
+      "message": "Your IMPS transfer of Rs 3,500.00 to Anita Verma was completed. Reference number 634011229988. Thank you for banking with us.",
+      "probability_0_to_1": 0.49579696993003936,
+      "predicted_scam": false,
+      "top_positive_features": [
+        {
+          "feature": "transfer",
+          "contribution": 0.7481127158171104
+        },
+        {
+          "feature": "rs",
+          "contribution": 0.7421984421584631
+        },
+        {
+          "feature": "number",
+          "contribution": 0.5253655135997722
+        },
+        {
+          "feature": "500",
+          "contribution": 0.4320439716489596
+        },
+        {
+          "feature": "banking",
+          "contribution": 0.23587902201631225
+        }
+      ],
+      "old_probability_0_to_1": 0.24674401263572582
+    },
+    {
+      "index": 10,
+      "type": "bank alert",
+      "message": "Monthly account summary: 18 transactions posted to A/c XX4410 in November. View your e-statement in your official mobile banking app.",
+      "probability_0_to_1": 0.6759100681891124,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "view",
+          "contribution": 1.0147393457589589
+        },
+        {
+          "feature": "account",
+          "contribution": 0.8089707079707549
+        },
+        {
+          "feature": "18",
+          "contribution": 0.7186924068993004
+        },
+        {
+          "feature": "mobile",
+          "contribution": 0.4087528174049927
+        },
+        {
+          "feature": "november",
+          "contribution": 0.32570506554854217
+        }
+      ],
+      "old_probability_0_to_1": 0.2610622761007959
+    },
+    {
+      "index": 11,
+      "type": "OTP",
+      "message": "JX-SBIOTP: 839204 is ur OTP for NetBanking login.Valid for 5 mins.DO NOT share OTP w/ anyone.-SBI",
+      "probability_0_to_1": 0.3471463736455684,
+      "predicted_scam": false,
+      "top_positive_features": [
+        {
+          "feature": "otp",
+          "contribution": 1.7069240197845226
+        },
+        {
+          "feature": "ur",
+          "contribution": 0.08331687120792175
+        },
+        {
+          "feature": "login",
+          "contribution": 0.041132854269671934
+        }
+      ],
+      "old_probability_0_to_1": 0.3143125591662492
+    },
+    {
+      "index": 12,
+      "type": "OTP",
+      "message": "Your OTP for card transaction of Rs 1,199 at GroceryMart is 472910. Valid for 3 mins. Never disclose OTP to callers or SMS senders.",
+      "probability_0_to_1": 0.8173925323597221,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "otp",
+          "contribution": 1.645956703802577
+        },
+        {
+          "feature": "sms",
+          "contribution": 1.0277061926899345
+        },
+        {
+          "feature": "rs",
+          "contribution": 0.6056227941710558
+        },
+        {
+          "feature": "card",
+          "contribution": 0.4391922320755676
+        }
+      ],
+      "old_probability_0_to_1": 0.2936686554298026
+    },
+    {
+      "index": 13,
+      "type": "OTP",
+      "message": "Use verification code 516382 to sign in to your email account. If you did not request this code, change your password in the app.",
+      "probability_0_to_1": 0.8282888013944051,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "code",
+          "contribution": 1.135012331373825
+        },
+        {
+          "feature": "account",
+          "contribution": 0.828952493693058
+        },
+        {
+          "feature": "email",
+          "contribution": 0.7465364205919834
+        },
+        {
+          "feature": "password",
+          "contribution": 0.6554098977013607
+        },
+        {
+          "feature": "sign",
+          "contribution": 0.5202048525089195
+        }
+      ],
+      "old_probability_0_to_1": 0.33614734470794905
+    },
+    {
+      "index": 14,
+      "type": "OTP",
+      "message": "OTP 294715 for adding a new beneficiary in mobile banking. Bank employees will never ask for your OTP.",
+      "probability_0_to_1": 0.4415187546718442,
+      "predicted_scam": false,
+      "top_positive_features": [
+        {
+          "feature": "otp",
+          "contribution": 1.6186335647660908
+        },
+        {
+          "feature": "beneficiary",
+          "contribution": 0.43906446302787594
+        },
+        {
+          "feature": "mobile",
+          "contribution": 0.4251200881253915
+        },
+        {
+          "feature": "new",
+          "contribution": 0.26190518669816815
+        },
+        {
+          "feature": "banking",
+          "contribution": 0.18927864897543448
+        }
+      ],
+      "old_probability_0_to_1": 0.1084166105286341
+    },
+    {
+      "index": 15,
+      "type": "OTP",
+      "message": "AD-HDFCBK  <#> 761048 is your 6-digit login code. Expires in 10min.Do NOT fwd this SMS to anyone!",
+      "probability_0_to_1": 0.7055782432004357,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "sms",
+          "contribution": 1.6012400642336484
+        },
+        {
+          "feature": "code",
+          "contribution": 0.9126031134717598
+        },
+        {
+          "feature": "ad",
+          "contribution": 0.4826174976144476
+        },
+        {
+          "feature": "login",
+          "contribution": 0.061798870654156984
+        }
+      ],
+      "old_probability_0_to_1": 0.46414103970581644
+    },
+    {
+      "index": 16,
+      "type": "OTP",
+      "message": "308519 is your OTP to confirm Aadhaar-based e-sign on the official portal. Keep this code confidential.",
+      "probability_0_to_1": 0.6865733656563997,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "otp",
+          "contribution": 0.9912261892079851
+        },
+        {
+          "feature": "code",
+          "contribution": 0.7054704516603664
+        },
+        {
+          "feature": "confirm",
+          "contribution": 0.6804718883646829
+        },
+        {
+          "feature": "sign",
+          "contribution": 0.646669894433968
+        },
+        {
+          "feature": "portal",
+          "contribution": 0.624870382721384
+        }
+      ],
+      "old_probability_0_to_1": 0.10061117116421527
+    },
+    {
+      "index": 17,
+      "type": "OTP",
+      "message": "Use OTP 940261 to complete your flight ticket payment of Rs 4,850.00. Valid for 2 minutes.",
+      "probability_0_to_1": 0.5934247564054795,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "otp",
+          "contribution": 0.862128725063128
+        },
+        {
+          "feature": "payment",
+          "contribution": 0.6535326560005356
+        },
+        {
+          "feature": "rs",
+          "contribution": 0.6344332219694734
+        },
+        {
+          "feature": "complete",
+          "contribution": 0.45670007607490004
+        },
+        {
+          "feature": "minutes",
+          "contribution": 0.4309616275448813
+        }
+      ],
+      "old_probability_0_to_1": 0.39319096400201864
+    },
+    {
+      "index": 18,
+      "type": "OTP",
+      "message": "Your verification code for resetting your workspace password is 625193. Ignore this SMS if you did not initiate the request.",
+      "probability_0_to_1": 0.6530594430081668,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "sms",
+          "contribution": 1.195439744424568
+        },
+        {
+          "feature": "password",
+          "contribution": 0.7868566147027566
+        },
+        {
+          "feature": "code",
+          "contribution": 0.6813232176100208
+        },
+        {
+          "feature": "verification",
+          "contribution": 0.4401114846112455
+        },
+        {
+          "feature": "request",
+          "contribution": 0.3056935146489725
+        }
+      ],
+      "old_probability_0_to_1": 0.37760546720591504
+    },
+    {
+      "index": 19,
+      "type": "OTP",
+      "message": "VK-NPCIUP: OTP  184629  for UPI app device regn.Never share code even w/ customer care.",
+      "probability_0_to_1": 0.4750200965943097,
+      "predicted_scam": false,
+      "top_positive_features": [
+        {
+          "feature": "otp",
+          "contribution": 1.065325845328579
+        },
+        {
+          "feature": "code",
+          "contribution": 0.7582082812702181
+        },
+        {
+          "feature": "customer care",
+          "contribution": 0.5802877463144084
+        },
+        {
+          "feature": "customer",
+          "contribution": 0.38964838916359
+        },
+        {
+          "feature": "device",
+          "contribution": 0.11840598964367008
+        }
+      ],
+      "old_probability_0_to_1": 0.31905054401638006
+    },
+    {
+      "index": 20,
+      "type": "OTP",
+      "message": "752038 is your one-time passcode for accessing your health insurance policy portal. Expires in 5 minutes.",
+      "probability_0_to_1": 0.3418793955879904,
+      "predicted_scam": false,
+      "top_positive_features": [
+        {
+          "feature": "portal",
+          "contribution": 0.6942219009552809
+        },
+        {
+          "feature": "minutes",
+          "contribution": 0.5504877067772643
+        },
+        {
+          "feature": "insurance",
+          "contribution": 0.40109165964352156
+        },
+        {
+          "feature": "health",
+          "contribution": 0.27397386458477774
+        },
+        {
+          "feature": "time",
+          "contribution": 0.03706643732532296
+        }
+      ],
+      "old_probability_0_to_1": 0.5148628416546724
+    },
+    {
+      "index": 21,
+      "type": "delivery",
+      "message": "Order #OD4829103 has been packed and handed over to our courier partner. Expected delivery: Friday, 22 Dec.",
+      "probability_0_to_1": 0.22732303245697927,
+      "predicted_scam": false,
+      "top_positive_features": [
+        {
+          "feature": "courier",
+          "contribution": 0.7411340246224859
+        },
+        {
+          "feature": "22",
+          "contribution": 0.6342795467204151
+        },
+        {
+          "feature": "partner",
+          "contribution": 0.3584000490620883
+        },
+        {
+          "feature": "order",
+          "contribution": 0.08969309013265662
+        },
+        {
+          "feature": "delivery",
+          "contribution": 0.03004933890460787
+        }
+      ],
+      "old_probability_0_to_1": 0.046977825337221495
+    },
+    {
+      "index": 22,
+      "type": "delivery",
+      "message": "JM-BLUDRT:Out for delvry TODAY!! Shpmt AWB 781239405  est 11AM-2PM. Agent:Manoj.No OTP needed unless cod.",
+      "probability_0_to_1": 0.5067735558513226,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "otp",
+          "contribution": 1.0379310744906942
+        },
+        {
+          "feature": "est",
+          "contribution": 0.6165376627822485
+        },
+        {
+          "feature": "agent",
+          "contribution": 0.4989619478836533
+        },
+        {
+          "feature": "needed",
+          "contribution": 0.24169914770481676
+        }
+      ],
+      "old_probability_0_to_1": 0.5973461162192388
+    },
+    {
+      "index": 23,
+      "type": "delivery",
+      "message": "Your package from Tech Accessories was delivered at reception at 3:18 PM and signed by Security Desk.",
+      "probability_0_to_1": 0.6199032393782781,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "18",
+          "contribution": 0.9415785152672164
+        },
+        {
+          "feature": "package",
+          "contribution": 0.85818860532107
+        },
+        {
+          "feature": "pm",
+          "contribution": 0.4277811484119734
+        },
+        {
+          "feature": "desk",
+          "contribution": 0.41937771790996314
+        },
+        {
+          "feature": "signed",
+          "contribution": 0.2166381027457162
+        }
+      ],
+      "old_probability_0_to_1": 0.2263182455694294
+    },
+    {
+      "index": 24,
+      "type": "delivery",
+      "message": "Shipment update: Order #992014 has reached the Bengaluru sorting hub and is scheduled for local dispatch tomorrow.",
+      "probability_0_to_1": 0.03497148370297611,
+      "predicted_scam": false,
+      "top_positive_features": [
+        {
+          "feature": "update",
+          "contribution": 0.42593875512610335
+        },
+        {
+          "feature": "shipment",
+          "contribution": 0.4199683182079874
+        },
+        {
+          "feature": "order",
+          "contribution": 0.07184239889351274
+        }
+      ],
+      "old_probability_0_to_1": 0.20878459276225436
+    },
+    {
+      "index": 25,
+      "type": "delivery",
+      "message": "BW-DTDCIN: Attempt 1 missed for AWB550912834 .Re-attempt tmrw, Rs.0 fee applies.Check app for slot.",
+      "probability_0_to_1": 0.417828619410524,
+      "predicted_scam": false,
+      "top_positive_features": [
+        {
+          "feature": "fee",
+          "contribution": 1.0696994715732573
+        },
+        {
+          "feature": "attempt",
+          "contribution": 0.6618274442466713
+        },
+        {
+          "feature": "rs",
+          "contribution": 0.5924702803526732
+        },
+        {
+          "feature": "applies",
+          "contribution": 0.13973665893801335
+        }
+      ],
+      "old_probability_0_to_1": 0.4246221958528742
+    },
+    {
+      "index": 26,
+      "type": "delivery",
+      "message": "Your return pickup for Order #OD3718290 is scheduled for tomorrow between 9 AM and 6 PM. Please keep the item ready in its original box.",
+      "probability_0_to_1": 0.1339796433506857,
+      "predicted_scam": false,
+      "top_positive_features": [
+        {
+          "feature": "box",
+          "contribution": 0.8157103236311679
+        },
+        {
+          "feature": "pm",
+          "contribution": 0.3678469484241568
+        },
+        {
+          "feature": "item",
+          "contribution": 0.3584734178124905
+        },
+        {
+          "feature": "return",
+          "contribution": 0.31744878216803346
+        },
+        {
+          "feature": "order",
+          "contribution": 0.07190530308441775
+        }
+      ],
+      "old_probability_0_to_1": 0.13154641781302834
+    },
+    {
+      "index": 27,
+      "type": "delivery",
+      "message": "Your grocery order #GR8821 is confirmed and will be delivered to your saved address within 35 minutes.",
+      "probability_0_to_1": 0.31765908641351426,
+      "predicted_scam": false,
+      "top_positive_features": [
+        {
+          "feature": "minutes",
+          "contribution": 0.6529412675414772
+        },
+        {
+          "feature": "address",
+          "contribution": 0.48122206863309586
+        },
+        {
+          "feature": "order",
+          "contribution": 0.10713759035123084
+        },
+        {
+          "feature": "35",
+          "contribution": 0.10598568739345703
+        },
+        {
+          "feature": "delivered",
+          "contribution": 0.07241789477263476
+        }
+      ],
+      "old_probability_0_to_1": 0.44188221515847825
+    },
+    {
+      "index": 28,
+      "type": "delivery",
+      "message": "Invoice generated for your completed Order #OD6641209. Download it anytime from the My Orders section of the app.",
+      "probability_0_to_1": 0.3079927880145419,
+      "predicted_scam": false,
+      "top_positive_features": [
+        {
+          "feature": "download",
+          "contribution": 0.7913511226721598
+        },
+        {
+          "feature": "anytime",
+          "contribution": 0.7170559753629345
+        },
+        {
+          "feature": "invoice",
+          "contribution": 0.445835780989344
+        },
+        {
+          "feature": "order",
+          "contribution": 0.06942907914917265
+        }
+      ],
+      "old_probability_0_to_1": 0.2274489792441816
+    },
+    {
+      "index": 29,
+      "type": "delivery",
+      "message": "Delay notice: Due to heavy rain in your area, delivery of Order #410982 is moved to Monday. You can manage your order in the app.",
+      "probability_0_to_1": 0.16557878913589769,
+      "predicted_scam": false,
+      "top_positive_features": [
+        {
+          "feature": "notice",
+          "contribution": 0.6450643804878706
+        },
+        {
+          "feature": "area",
+          "contribution": 0.4127016664659539
+        },
+        {
+          "feature": "delay",
+          "contribution": 0.22072739892538498
+        },
+        {
+          "feature": "order",
+          "contribution": 0.13705139564534005
+        },
+        {
+          "feature": "manage",
+          "contribution": 0.0615436239679177
+        }
+      ],
+      "old_probability_0_to_1": 0.09465704141879033
+    },
+    {
+      "index": 30,
+      "type": "delivery",
+      "message": "Prescription order #PH77312 has been dispatched from Central Pharmacy. Estimated arrival: tomorrow by 7 PM.",
+      "probability_0_to_1": 0.12575622155969668,
+      "predicted_scam": false,
+      "top_positive_features": [
+        {
+          "feature": "pm",
+          "contribution": 0.4860148700553481
+        },
+        {
+          "feature": "arrival",
+          "contribution": 0.12877336493331226
+        },
+        {
+          "feature": "order",
+          "contribution": 0.09500431275718232
+        },
+        {
+          "feature": "central",
+          "contribution": 0.05276228801719405
+        }
+      ],
+      "old_probability_0_to_1": 0.11137253843340628
+    },
+    {
+      "index": 31,
+      "type": "utility/service",
+      "message": "TM-IGLGAS: Piped gas bill Rs.685.00 (Nov26) ready .Pay bef 28Dec26 via official utility app/regd biller.",
+      "probability_0_to_1": 0.22282513365973958,
+      "predicted_scam": false,
+      "top_positive_features": [
+        {
+          "feature": "pay",
+          "contribution": 0.8570873067270834
+        },
+        {
+          "feature": "rs",
+          "contribution": 0.6648086085100687
+        },
+        {
+          "feature": "gas",
+          "contribution": 0.48960920269024405
+        },
+        {
+          "feature": "tm",
+          "contribution": 0.4681943458454276
+        }
+      ],
+      "old_probability_0_to_1": 0.4942694021521826
+    },
+    {
+      "index": 32,
+      "type": "utility/service",
+      "message": "Water board notice: Bill #WB902184 for Rs 310.00 generated for billing cycle Oct-Nov. Payment due date is 30 Dec.",
+      "probability_0_to_1": 0.08587521608996833,
+      "predicted_scam": false,
+      "top_positive_features": [
+        {
+          "feature": "notice",
+          "contribution": 0.5957749428607882
+        },
+        {
+          "feature": "payment",
+          "contribution": 0.5849160971017032
+        },
+        {
+          "feature": "rs",
+          "contribution": 0.5678219759315881
+        },
+        {
+          "feature": "billing",
+          "contribution": 0.4183228675339134
+        },
+        {
+          "feature": "30",
+          "contribution": 0.12174276590651968
+        }
+      ],
+      "old_probability_0_to_1": 0.3492144624928399
+    },
+    {
+      "index": 33,
+      "type": "utility/service",
+      "message": "Your broadband invoice of Rs 825.00 has been generated. Auto-pay is active and will process on 24 Dec. No action needed.",
+      "probability_0_to_1": 0.5413474258638322,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "pay",
+          "contribution": 0.8285122877726527
+        },
+        {
+          "feature": "24",
+          "contribution": 0.7927065955127733
+        },
+        {
+          "feature": "rs",
+          "contribution": 0.6426441003670342
+        },
+        {
+          "feature": "invoice",
+          "contribution": 0.459964678235765
+        },
+        {
+          "feature": "needed",
+          "contribution": 0.20335896756509536
+        }
+      ],
+      "old_probability_0_to_1": 0.5124484709805384
+    },
+    {
+      "index": 34,
+      "type": "utility/service",
+      "message": "Payment received: Thank you for paying Rs 1,180.00 towards your electricity bill (Consumer ID 44019283). Receipt available in the app.",
+      "probability_0_to_1": 0.16604681828367823,
+      "predicted_scam": false,
+      "top_positive_features": [
+        {
+          "feature": "payment",
+          "contribution": 0.6653639111057793
+        },
+        {
+          "feature": "rs",
+          "contribution": 0.6459187096913853
+        },
+        {
+          "feature": "id",
+          "contribution": 0.2679722950303951
+        },
+        {
+          "feature": "paying",
+          "contribution": 0.2484023307115204
+        },
+        {
+          "feature": "available",
+          "contribution": 0.09747642667964934
+        }
+      ],
+      "old_probability_0_to_1": 0.32685183419605107
+    },
+    {
+      "index": 35,
+      "type": "utility/service",
+      "message": "BZ-BESCOM: MAINT ALERT! Planned pwr shutdown Sec-4  tmrw 10:00AM-1:00PM for transformer work.Regret inconvenience.",
+      "probability_0_to_1": 0.37673235153663565,
+      "predicted_scam": false,
+      "top_positive_features": [
+        {
+          "feature": "alert",
+          "contribution": 1.2382119491986128
+        },
+        {
+          "feature": "10",
+          "contribution": 0.6756453398130239
+        },
+        {
+          "feature": "planned",
+          "contribution": 0.016243214670488112
+        }
+      ],
+      "old_probability_0_to_1": 0.7016611257343185
+    },
+    {
+      "index": 36,
+      "type": "utility/service",
+      "message": "Your postpaid mobile bill of Rs 588.82 is generated. Due date: 27 Dec. View your itemized statement inside the carrier app.",
+      "probability_0_to_1": 0.358914292670898,
+      "predicted_scam": false,
+      "top_positive_features": [
+        {
+          "feature": "view",
+          "contribution": 1.215831880776654
+        },
+        {
+          "feature": "rs",
+          "contribution": 0.6861206751213886
+        },
+        {
+          "feature": "27",
+          "contribution": 0.49187893870357946
+        },
+        {
+          "feature": "mobile",
+          "contribution": 0.4897560233919616
+        },
+        {
+          "feature": "statement",
+          "contribution": 0.222499865516669
+        }
+      ],
+      "old_probability_0_to_1": 0.22708406219825436
+    },
+    {
+      "index": 37,
+      "type": "utility/service",
+      "message": "DTH account reminder: Your monthly pack renews on 23 Dec for Rs 349.00. Current wallet balance is Rs 412.00.",
+      "probability_0_to_1": 0.4234355021964242,
+      "predicted_scam": false,
+      "top_positive_features": [
+        {
+          "feature": "rs",
+          "contribution": 1.1044782315064747
+        },
+        {
+          "feature": "account",
+          "contribution": 0.7801506633131992
+        },
+        {
+          "feature": "current",
+          "contribution": 0.2921253887733236
+        },
+        {
+          "feature": "pack",
+          "contribution": 0.1637398307488028
+        },
+        {
+          "feature": "monthly",
+          "contribution": 0.061008488333420756
+        }
+      ],
+      "old_probability_0_to_1": 0.27685613706982637
+    },
+    {
+      "index": 38,
+      "type": "utility/service",
+      "message": "LPG cylinder booking #BK551908 confirmed. Expected delivery in 2 to 3 working days. Pay standard cash-on-delivery amount on arrival.",
+      "probability_0_to_1": 0.41644815205060925,
+      "predicted_scam": false,
+      "top_positive_features": [
+        {
+          "feature": "cash",
+          "contribution": 1.0248318123882996
+        },
+        {
+          "feature": "pay",
+          "contribution": 0.7876172646748864
+        },
+        {
+          "feature": "days",
+          "contribution": 0.28422002726650136
+        },
+        {
+          "feature": "working days",
+          "contribution": 0.259563764779893
+        },
+        {
+          "feature": "arrival",
+          "contribution": 0.09229750566309139
+        }
+      ],
+      "old_probability_0_to_1": 0.20403297766203052
+    },
+    {
+      "index": 39,
+      "type": "utility/service",
+      "message": "Property tax receipt #PT2026-8812 for Rs 2,400.00 has been recorded by the municipal corporation. Reference saved to your portal account.",
+      "probability_0_to_1": 0.7203584923635238,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "account",
+          "contribution": 0.8152585240944556
+        },
+        {
+          "feature": "400",
+          "contribution": 0.7014651042035492
+        },
+        {
+          "feature": "rs",
+          "contribution": 0.5770906411130836
+        },
+        {
+          "feature": "portal",
+          "contribution": 0.4943646433999387
+        },
+        {
+          "feature": "corporation",
+          "contribution": 0.3746414394547185
+        }
+      ],
+      "old_probability_0_to_1": 0.36337681914775266
+    },
+    {
+      "index": 40,
+      "type": "utility/service",
+      "message": "Reminder: Your annual vehicle insurance policy expires on 15 Jan 2027. Renew at your convenience through the insurer's official app or agent.",
+      "probability_0_to_1": 0.1243394273369194,
+      "predicted_scam": false,
+      "top_positive_features": [
+        {
+          "feature": "agent",
+          "contribution": 0.4449542284978409
+        },
+        {
+          "feature": "insurance",
+          "contribution": 0.3371156542306425
+        },
+        {
+          "feature": "15",
+          "contribution": 0.33641195692981163
+        },
+        {
+          "feature": "annual",
+          "contribution": 0.10900924580077082
+        },
+        {
+          "feature": "policy",
+          "contribution": 0.02233978498240289
+        }
+      ],
+      "old_probability_0_to_1": 0.3589091071901387
+    },
+    {
+      "index": 41,
+      "type": "urgent-sounding",
+      "message": "AX-HDFCBK: URGENT - Did you spend Rs.18,450.00 abroad on Card XX5529 at DUTYFREE DUBAI on 20Dec? Reply YES if you, NO if not. We never ask for PIN or OTP.",
+      "probability_0_to_1": 0.602982907203679,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "reply",
+          "contribution": 0.9092262923939263
+        },
+        {
+          "feature": "otp",
+          "contribution": 0.7722088531208056
+        },
+        {
+          "feature": "18",
+          "contribution": 0.7131980623339969
+        },
+        {
+          "feature": "urgent",
+          "contribution": 0.6275183818858703
+        },
+        {
+          "feature": "rs",
+          "contribution": 0.56826195030552
+        }
+      ],
+      "old_probability_0_to_1": 0.23552701329331188
+    },
+    {
+      "index": 42,
+      "type": "urgent-sounding",
+      "message": "VK-ICICIB: Reminder: Your Credit Card XX3381 payment of Rs.6,240.00 is DUE TODAY (20-Dec-26). Ignore if already paid via the official banking app.",
+      "probability_0_to_1": 0.5165754784812744,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "credit",
+          "contribution": 0.704559335571549
+        },
+        {
+          "feature": "payment",
+          "contribution": 0.5486083077464972
+        },
+        {
+          "feature": "rs",
+          "contribution": 0.5325752785068868
+        },
+        {
+          "feature": "20",
+          "contribution": 0.48510530865155854
+        },
+        {
+          "feature": "card",
+          "contribution": 0.3862188272418982
+        }
+      ],
+      "old_probability_0_to_1": 0.46005173873224886
+    },
+    {
+      "index": 43,
+      "type": "urgent-sounding",
+      "message": "FINAL REMINDER: Your home loan EMI of Rs.28,500.00 for Dec 2026 could not be auto-debited due to low balance. Please fund A/c XX4410 by tomorrow to avoid late fee.",
+      "probability_0_to_1": 0.4913722146112968,
+      "predicted_scam": false,
+      "top_positive_features": [
+        {
+          "feature": "fee",
+          "contribution": 0.911924515595456
+        },
+        {
+          "feature": "fund",
+          "contribution": 0.7469480402469876
+        },
+        {
+          "feature": "rs",
+          "contribution": 0.5050840799432088
+        },
+        {
+          "feature": "28",
+          "contribution": 0.3204406444938711
+        },
+        {
+          "feature": "500",
+          "contribution": 0.2940164240721133
+        }
+      ],
+      "old_probability_0_to_1": 0.5242356036222066
+    },
+    {
+      "index": 44,
+      "type": "urgent-sounding",
+      "message": "AIRTEL: Your prepaid pack of Rs.299 expires TONIGHT at 11:59 PM. Recharge anytime inside the Airtel Thanks app to keep outgoing calls active.",
+      "probability_0_to_1": 0.866999838303108,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "airtel",
+          "contribution": 2.5510997577881533
+        },
+        {
+          "feature": "anytime",
+          "contribution": 0.5239503561773509
+        },
+        {
+          "feature": "rs",
+          "contribution": 0.45515366432630644
+        },
+        {
+          "feature": "calls",
+          "contribution": 0.3001776711624614
+        },
+        {
+          "feature": "59",
+          "contribution": 0.26397900134883995
+        }
+      ],
+      "old_probability_0_to_1": 0.24723815610548225
+    },
+    {
+      "index": 45,
+      "type": "urgent-sounding",
+      "message": "Action required before 6 PM today: Your passport renewal appointment at PSK Lalbagh is tomorrow at 9:30 AM. Bring original documents; no online payment is needed.",
+      "probability_0_to_1": 0.18781864486764702,
+      "predicted_scam": false,
+      "top_positive_features": [
+        {
+          "feature": "payment",
+          "contribution": 0.6400666630026952
+        },
+        {
+          "feature": "pm",
+          "contribution": 0.3542994760764046
+        },
+        {
+          "feature": "documents",
+          "contribution": 0.27234863317044095
+        },
+        {
+          "feature": "online",
+          "contribution": 0.26898658129653974
+        },
+        {
+          "feature": "needed",
+          "contribution": 0.19662404881692835
+        }
+      ],
+      "old_probability_0_to_1": 0.4234708524803616
+    }
+  ],
+  "transactional_false_positive_details": [
+    {
+      "index": 1,
+      "type": "bank alert",
+      "message": "VK-SBIINB: Dear Customer, Rs.1,250.00 debited from A/cXX8841 on 14Dec26 at Metro Pharmacy POS. Avl Bal:Rs.24,610.75 .If not u, call toll-free no. on card back.",
+      "probability_0_to_1": 0.96769640654768,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "rs",
+          "contribution": 1.194108966123541
+        },
+        {
+          "feature": "75",
+          "contribution": 0.9036880480708551
+        },
+        {
+          "feature": "free",
+          "contribution": 0.7610383217067099
+        },
+        {
+          "feature": "24",
+          "contribution": 0.736471440931652
+        },
+        {
+          "feature": "250",
+          "contribution": 0.5672713668619235
+        }
+      ],
+      "old_probability_0_to_1": 0.4265592925202427
+    },
+    {
+      "index": 2,
+      "type": "bank alert",
+      "message": "Dear Customer, INR 15,000.00 has been credited to your account XX3019 via NEFT Ref N34826109451. Updated balance: INR 42,880.20.",
+      "probability_0_to_1": 0.7281865286684598,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "account",
+          "contribution": 0.8539736069985587
+        },
+        {
+          "feature": "000",
+          "contribution": 0.7991655278738119
+        },
+        {
+          "feature": "20",
+          "contribution": 0.5506151485609608
+        },
+        {
+          "feature": "dear customer",
+          "contribution": 0.5029053246139628
+        },
+        {
+          "feature": "dear",
+          "contribution": 0.3895043021684892
+        }
+      ],
+      "old_probability_0_to_1": 0.5710246787029322
+    },
+    {
+      "index": 5,
+      "type": "bank alert",
+      "message": "VM-ICICIB:Stmt generated for Credit Card XX5529 (Nov26). Ttl Due:Rs.8,430.00 | Min Due:Rs.422.00 | Due Dt:25-12-26. Pay via iMobile app.",
+      "probability_0_to_1": 0.7923265874412481,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "rs",
+          "contribution": 0.9862512270382997
+        },
+        {
+          "feature": "min",
+          "contribution": 0.7926796640843253
+        },
+        {
+          "feature": "credit",
+          "contribution": 0.6523702256485266
+        },
+        {
+          "feature": "pay",
+          "contribution": 0.6357494451169815
+        },
+        {
+          "feature": "25",
+          "contribution": 0.5211522650913235
+        }
+      ],
+      "old_probability_0_to_1": 0.4283562127233508
+    },
+    {
+      "index": 7,
+      "type": "bank alert",
+      "message": "Your cheque #204918 for Rs 12,000.00 has been cleared and debited from your savings account XX1190 on 11-Dec-26.",
+      "probability_0_to_1": 0.8371557242608381,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "account",
+          "contribution": 1.0405676955605492
+        },
+        {
+          "feature": "000",
+          "contribution": 0.9737839962453146
+        },
+        {
+          "feature": "rs",
+          "contribution": 0.7365784727238589
+        },
+        {
+          "feature": "savings",
+          "contribution": 0.5823627902792216
+        },
+        {
+          "feature": "000 00",
+          "contribution": 0.4484674723466437
+        }
+      ],
+      "old_probability_0_to_1": 0.38574798961495776
+    },
+    {
+      "index": 10,
+      "type": "bank alert",
+      "message": "Monthly account summary: 18 transactions posted to A/c XX4410 in November. View your e-statement in your official mobile banking app.",
+      "probability_0_to_1": 0.6759100681891124,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "view",
+          "contribution": 1.0147393457589589
+        },
+        {
+          "feature": "account",
+          "contribution": 0.8089707079707549
+        },
+        {
+          "feature": "18",
+          "contribution": 0.7186924068993004
+        },
+        {
+          "feature": "mobile",
+          "contribution": 0.4087528174049927
+        },
+        {
+          "feature": "november",
+          "contribution": 0.32570506554854217
+        }
+      ],
+      "old_probability_0_to_1": 0.2610622761007959
+    },
+    {
+      "index": 12,
+      "type": "OTP",
+      "message": "Your OTP for card transaction of Rs 1,199 at GroceryMart is 472910. Valid for 3 mins. Never disclose OTP to callers or SMS senders.",
+      "probability_0_to_1": 0.8173925323597221,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "otp",
+          "contribution": 1.645956703802577
+        },
+        {
+          "feature": "sms",
+          "contribution": 1.0277061926899345
+        },
+        {
+          "feature": "rs",
+          "contribution": 0.6056227941710558
+        },
+        {
+          "feature": "card",
+          "contribution": 0.4391922320755676
+        }
+      ],
+      "old_probability_0_to_1": 0.2936686554298026
+    },
+    {
+      "index": 13,
+      "type": "OTP",
+      "message": "Use verification code 516382 to sign in to your email account. If you did not request this code, change your password in the app.",
+      "probability_0_to_1": 0.8282888013944051,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "code",
+          "contribution": 1.135012331373825
+        },
+        {
+          "feature": "account",
+          "contribution": 0.828952493693058
+        },
+        {
+          "feature": "email",
+          "contribution": 0.7465364205919834
+        },
+        {
+          "feature": "password",
+          "contribution": 0.6554098977013607
+        },
+        {
+          "feature": "sign",
+          "contribution": 0.5202048525089195
+        }
+      ],
+      "old_probability_0_to_1": 0.33614734470794905
+    },
+    {
+      "index": 15,
+      "type": "OTP",
+      "message": "AD-HDFCBK  <#> 761048 is your 6-digit login code. Expires in 10min.Do NOT fwd this SMS to anyone!",
+      "probability_0_to_1": 0.7055782432004357,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "sms",
+          "contribution": 1.6012400642336484
+        },
+        {
+          "feature": "code",
+          "contribution": 0.9126031134717598
+        },
+        {
+          "feature": "ad",
+          "contribution": 0.4826174976144476
+        },
+        {
+          "feature": "login",
+          "contribution": 0.061798870654156984
+        }
+      ],
+      "old_probability_0_to_1": 0.46414103970581644
+    },
+    {
+      "index": 16,
+      "type": "OTP",
+      "message": "308519 is your OTP to confirm Aadhaar-based e-sign on the official portal. Keep this code confidential.",
+      "probability_0_to_1": 0.6865733656563997,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "otp",
+          "contribution": 0.9912261892079851
+        },
+        {
+          "feature": "code",
+          "contribution": 0.7054704516603664
+        },
+        {
+          "feature": "confirm",
+          "contribution": 0.6804718883646829
+        },
+        {
+          "feature": "sign",
+          "contribution": 0.646669894433968
+        },
+        {
+          "feature": "portal",
+          "contribution": 0.624870382721384
+        }
+      ],
+      "old_probability_0_to_1": 0.10061117116421527
+    },
+    {
+      "index": 17,
+      "type": "OTP",
+      "message": "Use OTP 940261 to complete your flight ticket payment of Rs 4,850.00. Valid for 2 minutes.",
+      "probability_0_to_1": 0.5934247564054795,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "otp",
+          "contribution": 0.862128725063128
+        },
+        {
+          "feature": "payment",
+          "contribution": 0.6535326560005356
+        },
+        {
+          "feature": "rs",
+          "contribution": 0.6344332219694734
+        },
+        {
+          "feature": "complete",
+          "contribution": 0.45670007607490004
+        },
+        {
+          "feature": "minutes",
+          "contribution": 0.4309616275448813
+        }
+      ],
+      "old_probability_0_to_1": 0.39319096400201864
+    },
+    {
+      "index": 18,
+      "type": "OTP",
+      "message": "Your verification code for resetting your workspace password is 625193. Ignore this SMS if you did not initiate the request.",
+      "probability_0_to_1": 0.6530594430081668,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "sms",
+          "contribution": 1.195439744424568
+        },
+        {
+          "feature": "password",
+          "contribution": 0.7868566147027566
+        },
+        {
+          "feature": "code",
+          "contribution": 0.6813232176100208
+        },
+        {
+          "feature": "verification",
+          "contribution": 0.4401114846112455
+        },
+        {
+          "feature": "request",
+          "contribution": 0.3056935146489725
+        }
+      ],
+      "old_probability_0_to_1": 0.37760546720591504
+    },
+    {
+      "index": 22,
+      "type": "delivery",
+      "message": "JM-BLUDRT:Out for delvry TODAY!! Shpmt AWB 781239405  est 11AM-2PM. Agent:Manoj.No OTP needed unless cod.",
+      "probability_0_to_1": 0.5067735558513226,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "otp",
+          "contribution": 1.0379310744906942
+        },
+        {
+          "feature": "est",
+          "contribution": 0.6165376627822485
+        },
+        {
+          "feature": "agent",
+          "contribution": 0.4989619478836533
+        },
+        {
+          "feature": "needed",
+          "contribution": 0.24169914770481676
+        }
+      ],
+      "old_probability_0_to_1": 0.5973461162192388
+    },
+    {
+      "index": 23,
+      "type": "delivery",
+      "message": "Your package from Tech Accessories was delivered at reception at 3:18 PM and signed by Security Desk.",
+      "probability_0_to_1": 0.6199032393782781,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "18",
+          "contribution": 0.9415785152672164
+        },
+        {
+          "feature": "package",
+          "contribution": 0.85818860532107
+        },
+        {
+          "feature": "pm",
+          "contribution": 0.4277811484119734
+        },
+        {
+          "feature": "desk",
+          "contribution": 0.41937771790996314
+        },
+        {
+          "feature": "signed",
+          "contribution": 0.2166381027457162
+        }
+      ],
+      "old_probability_0_to_1": 0.2263182455694294
+    },
+    {
+      "index": 33,
+      "type": "utility/service",
+      "message": "Your broadband invoice of Rs 825.00 has been generated. Auto-pay is active and will process on 24 Dec. No action needed.",
+      "probability_0_to_1": 0.5413474258638322,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "pay",
+          "contribution": 0.8285122877726527
+        },
+        {
+          "feature": "24",
+          "contribution": 0.7927065955127733
+        },
+        {
+          "feature": "rs",
+          "contribution": 0.6426441003670342
+        },
+        {
+          "feature": "invoice",
+          "contribution": 0.459964678235765
+        },
+        {
+          "feature": "needed",
+          "contribution": 0.20335896756509536
+        }
+      ],
+      "old_probability_0_to_1": 0.5124484709805384
+    },
+    {
+      "index": 39,
+      "type": "utility/service",
+      "message": "Property tax receipt #PT2026-8812 for Rs 2,400.00 has been recorded by the municipal corporation. Reference saved to your portal account.",
+      "probability_0_to_1": 0.7203584923635238,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "account",
+          "contribution": 0.8152585240944556
+        },
+        {
+          "feature": "400",
+          "contribution": 0.7014651042035492
+        },
+        {
+          "feature": "rs",
+          "contribution": 0.5770906411130836
+        },
+        {
+          "feature": "portal",
+          "contribution": 0.4943646433999387
+        },
+        {
+          "feature": "corporation",
+          "contribution": 0.3746414394547185
+        }
+      ],
+      "old_probability_0_to_1": 0.36337681914775266
+    },
+    {
+      "index": 41,
+      "type": "urgent-sounding",
+      "message": "AX-HDFCBK: URGENT - Did you spend Rs.18,450.00 abroad on Card XX5529 at DUTYFREE DUBAI on 20Dec? Reply YES if you, NO if not. We never ask for PIN or OTP.",
+      "probability_0_to_1": 0.602982907203679,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "reply",
+          "contribution": 0.9092262923939263
+        },
+        {
+          "feature": "otp",
+          "contribution": 0.7722088531208056
+        },
+        {
+          "feature": "18",
+          "contribution": 0.7131980623339969
+        },
+        {
+          "feature": "urgent",
+          "contribution": 0.6275183818858703
+        },
+        {
+          "feature": "rs",
+          "contribution": 0.56826195030552
+        }
+      ],
+      "old_probability_0_to_1": 0.23552701329331188
+    },
+    {
+      "index": 42,
+      "type": "urgent-sounding",
+      "message": "VK-ICICIB: Reminder: Your Credit Card XX3381 payment of Rs.6,240.00 is DUE TODAY (20-Dec-26). Ignore if already paid via the official banking app.",
+      "probability_0_to_1": 0.5165754784812744,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "credit",
+          "contribution": 0.704559335571549
+        },
+        {
+          "feature": "payment",
+          "contribution": 0.5486083077464972
+        },
+        {
+          "feature": "rs",
+          "contribution": 0.5325752785068868
+        },
+        {
+          "feature": "20",
+          "contribution": 0.48510530865155854
+        },
+        {
+          "feature": "card",
+          "contribution": 0.3862188272418982
+        }
+      ],
+      "old_probability_0_to_1": 0.46005173873224886
+    },
+    {
+      "index": 44,
+      "type": "urgent-sounding",
+      "message": "AIRTEL: Your prepaid pack of Rs.299 expires TONIGHT at 11:59 PM. Recharge anytime inside the Airtel Thanks app to keep outgoing calls active.",
+      "probability_0_to_1": 0.866999838303108,
+      "predicted_scam": true,
+      "top_positive_features": [
+        {
+          "feature": "airtel",
+          "contribution": 2.5510997577881533
+        },
+        {
+          "feature": "anytime",
+          "contribution": 0.5239503561773509
+        },
+        {
+          "feature": "rs",
+          "contribution": 0.45515366432630644
+        },
+        {
+          "feature": "calls",
+          "contribution": 0.3001776711624614
+        },
+        {
+          "feature": "59",
+          "contribution": 0.26397900134883995
+        }
+      ],
+      "old_probability_0_to_1": 0.24723815610548225
+    }
+  ],
+  "transactional_false_positive_groups": {
+    "OTP": 6,
+    "bank alert": 5,
+    "delivery": 2,
+    "urgent-sounding": 3,
+    "utility/service": 2
+  },
+  "backend_test_suite": {
+    "command": "python -m unittest discover -s backend\\tests -v",
+    "baseline_artifacts": {
+      "tests_run": 109,
+      "failures": 3,
+      "errors": 1,
+      "failures_all_image_related": true,
+      "known_image_cases": [
+        "test_valid_png_and_webp_images (ERROR)",
+        "test_transformers_not_installed_503_and_analyze_still_works (FAIL)",
+        "test_unknown_label_inconclusive (FAIL)",
+        "test_valid_jpeg_image (FAIL)"
+      ]
+    },
+    "candidate_artifacts": {
+      "tests_run": 109,
+      "failures": 5,
+      "errors": 1,
+      "image_failures_same_as_baseline": true,
+      "additional_failing_subtests": [
+        {
+          "test": "test_scholarship_and_sensitive_id_genuine_controls",
+          "control": "college_exam_fee_reminder",
+          "failure": "risk_level was Medium; expected Low"
+        },
+        {
+          "test": "test_scholarship_and_sensitive_id_genuine_controls",
+          "control": "scholarship_credited_notice",
+          "failure": "risk_level was Medium; expected Low"
+        }
+      ]
+    },
+    "passed_acceptance_criterion": false
+  },
+  "acceptance_passed": false,
+  "final_decision": "REJECTED: hard acceptance criteria failed; original model and vectorizer restored.",
+  "candidate_promoted": false,
+  "restoration_verification": {
+    "model.pkl": {
+      "matches_backup": true,
+      "sha256": "03c0b348f163875c2dc41c5527be53d7564db1f8e5755c017634d85ec37a0f8c"
+    },
+    "vectorizer.pkl": {
+      "matches_backup": true,
+      "sha256": "c0593661f636420bb75c03032da7cc0f531c2d2ef61bb62f1f4d8c074b3ee377"
+    }
+  },
+  "candidate_artifacts_discarded": true
+}

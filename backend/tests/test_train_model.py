@@ -17,6 +17,7 @@ from scripts.train_model import (
     read_mendeley_rows,
     sample_weights,
     split_random_by_source,
+    synthetic_legit_transactional_record,
 )
 
 
@@ -85,6 +86,48 @@ class TrainModelHelpersTests(unittest.TestCase):
 
     def test_approved_transactional_messages_are_eval_only(self):
         self.assertEqual(len(APPROVED_TRANSACTIONAL_EVAL_MESSAGES), 45)
+
+    def test_synthetic_legitimate_transactional_rows_keep_required_tags(self):
+        row = {
+            "text": "OTP 912345 for account setup; valid in the app.",
+            "label": "0",
+            "category": "otp",
+            "source": "synthetic_legit_transactional",
+            "is_synthetic": "1",
+        }
+
+        record = synthetic_legit_transactional_record(row)
+
+        self.assertEqual(
+            record,
+            TextRecord(
+                row["text"],
+                0,
+                "otp",
+                "synthetic_legit_transactional",
+                True,
+            ),
+        )
+
+    def test_synthetic_legitimate_transactional_rows_reject_invalid_tags(self):
+        row = {
+            "text": "A neutral transactional notice.",
+            "label": "0",
+            "category": "bank_alert",
+            "source": "synthetic_legit_transactional",
+            "is_synthetic": "1",
+        }
+        for field, value in (
+            ("label", "1"),
+            ("source", "mendeley_sms"),
+            ("is_synthetic", "0"),
+            ("category", "scam"),
+        ):
+            invalid_row = dict(row)
+            invalid_row[field] = value
+            with self.subTest(field=field):
+                with self.assertRaises(ValueError):
+                    synthetic_legit_transactional_record(invalid_row)
 
     def test_reads_mendeley_original_filename_and_uppercase_headers(self):
         with tempfile.TemporaryDirectory() as temp_dir:
