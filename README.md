@@ -21,6 +21,11 @@ For text and OCR inputs, ScamXRay evaluates content through three detection laye
 3. **AI Threat Assessment**: An LLM call via the Groq API (`openai/gpt-oss-20b`) that reviews the text and detected flags to generate a plain-language summary and actionable safety advice. The model prompt explicitly restricts the LLM from making claims about visual elements (such as logos, stamps, or document styling) that plain text cannot verify.
 
 #### Classifier Training Data Provenance
+The active classifier (backend/models/model.pkl) is a TF-IDF + Logistic Regression model
+trained on the EMSCAD fake job postings dataset. A multi-category retraining pipeline
+(backend/scripts/train_model.py) was built and evaluated but not adopted because it
+flagged too many legitimate bank, OTP and delivery messages as scams. See
+backend/models/training_report_transactional_attempt.json.
 
 | Dataset | Provenance | Usage |
 |---|---|---|
