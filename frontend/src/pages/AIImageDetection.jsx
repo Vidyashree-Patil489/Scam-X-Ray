@@ -7,10 +7,6 @@ const LIMITATIONS_CONTENT = {
   title: 'Limitations & Guidance',
   summary:
     'Automated image analysis can be wrong. Compressed, edited or screenshotted images are especially hard to judge. Do not treat this as proof.',
-  inconclusiveExplanation:
-    'What "Inconclusive" means: The model did not attain the minimum confidence threshold (65%) or the visual signals were ambiguous between human and synthetic origin. Inconclusive outcomes require manual inspection and should not be relied upon as verification of authenticity or synthetic generation.',
-  difficultFormats:
-    'Flat graphics, posters, screenshots, compressed or edited images are especially hard to judge.',
 };
 
 export function LimitationsCard() {
@@ -29,11 +25,6 @@ export function LimitationsCard() {
       </h2>
       <p style={{ fontSize: 14.5, color: '#475569', lineHeight: 1.6, margin: '0 0 10px' }}>
         {LIMITATIONS_CONTENT.summary}
-      </p>
-      <p style={{ fontSize: 14, color: '#64748b', lineHeight: 1.6, margin: 0 }}>
-        <strong>What &quot;Inconclusive&quot; means:</strong>{' '}
-        {LIMITATIONS_CONTENT.inconclusiveExplanation.replace('What "Inconclusive" means: ', '')}{' '}
-        {LIMITATIONS_CONTENT.difficultFormats}
       </p>
     </div>
   );

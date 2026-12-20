@@ -301,7 +301,7 @@ test('AIImageDetection page renders dropzone instructions and limitations card',
   // Limitations card before analysis
   assert.ok(html.includes('Limitations &amp; Guidance') || html.includes('Limitations & Guidance'));
   assert.ok(html.includes('Automated image analysis can be wrong. Compressed, edited or screenshotted images are especially hard to judge. Do not treat this as proof.'));
-  assert.ok(html.includes('What &quot;Inconclusive&quot; means:') || html.includes('What "Inconclusive" means:'));
+  assert.equal(html.includes('What &quot;Inconclusive&quot; means:') || html.includes('What "Inconclusive" means:'), false);
 });
 
 test('AIImageResults page renders all sections for Likely AI-generated, Likely human-created, and Inconclusive', () => {
@@ -343,7 +343,9 @@ test('AIImageResults page renders all sections for Likely AI-generated, Likely h
   // Section c: What this result means
   assert.ok(htmlAI.includes('What This Result Means'));
   assert.ok(htmlAI.includes('The model estimates a 94.2% probability that this image is AI-generated. It does not show which parts of the image led to this result.'));
-  assert.ok(htmlAI.includes('65%'));
+  assert.equal(htmlAI.includes('65%'), false);
+  assert.equal(htmlAI.includes('Inconclusive'), false);
+  assert.ok(htmlAI.includes('The model estimated an AI-generated probability of 94.2% and a human-created probability of 5.8%.'));
 
   // Section d: What to look for
   assert.ok(htmlAI.includes('What to Look for in Images'));
@@ -352,7 +354,7 @@ test('AIImageResults page renders all sections for Likely AI-generated, Likely h
 
   // Section e: How this was analysed
   assert.ok(htmlAI.includes('How This Was Analysed'));
-  assert.ok(htmlAI.includes('https://huggingface.co/aaronkantrowitz/ai-human-generated-image-detection'));
+  assert.ok(htmlAI.includes('https://huggingface.co/abacusai/Smaug-AI-Image-Detector'));
   assert.ok(htmlAI.includes('Your image was sent to the ScamXRay server, analysed in memory and not stored.'));
 
   // Section f: Limitations card
@@ -385,34 +387,34 @@ test('AIImageResults page renders all sections for Likely AI-generated, Likely h
   assert.ok(htmlHuman.includes('Likely human-created'));
   assert.ok(htmlHuman.includes('The model estimates a 91.5% probability that this image is human-created. This does not prove the image is authentic or unedited.'));
 
-  // Test Case 3: Inconclusive
-  const stateInconclusive = {
+  // Test Case 3: Likely Human-created (capital H)
+  const stateHumanCap = {
     result: {
       success: true,
-      result: 'Inconclusive',
-      label: 'AI-generated',
+      result: 'Likely Human-created',
+      label: 'human',
       confidence: 58.0,
       all_predictions: [
-        { label: 'AI-generated', confidence: 58.0 },
-        { label: 'human', confidence: 42.0 },
+        { label: 'human', confidence: 58.0 },
+        { label: 'AI-generated', confidence: 42.0 },
       ],
     },
     filename: 'blurry_badge.jpg',
   };
 
-  const htmlInconclusive = ReactDOMServer.renderToStaticMarkup(
+  const htmlHumanCap = ReactDOMServer.renderToStaticMarkup(
     React.createElement(
       MemoryRouter,
-      { initialEntries: [{ pathname: '/ai-image-results', state: stateInconclusive }] },
+      { initialEntries: [{ pathname: '/ai-image-results', state: stateHumanCap }] },
       React.createElement(AIImageResults)
     )
   );
 
-  assert.ok(htmlInconclusive.includes('Inconclusive'));
-  assert.ok(
-    htmlInconclusive.includes("The model's confidence was below 65%, so the result is not reliable either way. Treat it as unverified and check the image manually.") ||
-    htmlInconclusive.includes("The model&#x27;s confidence was below 65%, so the result is not reliable either way. Treat it as unverified and check the image manually.")
-  );
+  assert.ok(htmlHumanCap.includes('Likely Human-created'));
+  assert.ok(htmlHumanCap.includes('#059669'));
+  assert.ok(htmlHumanCap.includes('The model estimates a 58% probability that this image is human-created. This does not prove the image is authentic or unedited.'));
+  assert.equal(htmlHumanCap.includes('65%'), false);
+  assert.equal(htmlHumanCap.includes('Inconclusive'), false);
 });
 
 test('AIImageResults page redirects without state', () => {

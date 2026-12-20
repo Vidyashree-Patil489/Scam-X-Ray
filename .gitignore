@@ -62,3 +62,4 @@ Thumbs.db
 
 backend/eval_images/
 backend/eval_results/
+backend/data/

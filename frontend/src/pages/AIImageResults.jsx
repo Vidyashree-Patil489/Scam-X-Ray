@@ -22,34 +22,27 @@ export default function AIImageResults() {
   const humanScore = humanPred ? humanPred.confidence : result.label === 'human' ? result.confidence : 0;
 
   const getResultBadgeStyle = (verdict) => {
-    if (verdict === 'Likely AI-generated') {
+    const normalized = String(verdict || '').toLowerCase();
+    if (normalized === 'likely ai-generated') {
       return {
         background: 'rgba(239, 68, 68, 0.08)',
         border: '1px solid rgba(239, 68, 68, 0.25)',
         color: '#dc2626',
       };
-    } else if (verdict === 'Likely human-created') {
-      return {
-        background: 'rgba(16, 185, 129, 0.08)',
-        border: '1px solid rgba(16, 185, 129, 0.25)',
-        color: '#059669',
-      };
     }
     return {
-      background: 'rgba(245, 158, 11, 0.08)',
-      border: '1px solid rgba(245, 158, 11, 0.25)',
-      color: '#d97706',
+      background: 'rgba(16, 185, 129, 0.08)',
+      border: '1px solid rgba(16, 185, 129, 0.25)',
+      color: '#059669',
     };
   };
 
   const getVerdictMeaning = () => {
-    if (result.result === 'Likely AI-generated') {
+    const normalized = String(result.result || '').toLowerCase();
+    if (normalized === 'likely ai-generated') {
       return `The model estimates a ${aiScore}% probability that this image is AI-generated. It does not show which parts of the image led to this result.`;
     }
-    if (result.result === 'Likely human-created') {
-      return `The model estimates a ${humanScore}% probability that this image is human-created. This does not prove the image is authentic or unedited.`;
-    }
-    return "The model's confidence was below 65%, so the result is not reliable either way. Treat it as unverified and check the image manually.";
+    return `The model estimates a ${humanScore}% probability that this image is human-created. This does not prove the image is authentic or unedited.`;
   };
 
   return (
@@ -232,7 +225,7 @@ export default function AIImageResults() {
           {getVerdictMeaning()}
         </p>
         <p style={{ fontSize: 14, color: '#64748b', lineHeight: 1.6, margin: 0 }}>
-          Classification uses a 65% confidence rule: scores of 65% or higher assign a directional verdict, whereas scores below 65% are classified as Inconclusive. The model estimated an AI-generated probability of {aiScore}% and a human-created probability of {humanScore}%.
+          The model estimated an AI-generated probability of {aiScore}% and a human-created probability of {humanScore}%.
         </p>
       </div>
 
@@ -291,12 +284,12 @@ export default function AIImageResults() {
         <p style={{ fontSize: 14.5, color: '#475569', lineHeight: 1.6, margin: '0 0 10px' }}>
           This analysis was performed using{' '}
           <a
-            href="https://huggingface.co/aaronkantrowitz/ai-human-generated-image-detection"
+            href="https://huggingface.co/abacusai/Smaug-AI-Image-Detector"
             target="_blank"
             rel="noopener noreferrer"
             style={{ color: '#6366f1', textDecoration: 'underline', fontWeight: 600 }}
           >
-            aaronkantrowitz/ai-human-generated-image-detection
+            abacusai/Smaug-AI-Image-Detector
           </a>
           . This is a third-party model and no accuracy figures are claimed.
         </p>
